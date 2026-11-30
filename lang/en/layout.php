@@ -35,7 +35,7 @@ return [
     // Labels of the masthead credits beside the logo and in the footer; the names are set in the panel.
     'masthead' => [
         'chairman' => 'Chairman of the Board',
-        'editor' => 'Editor-in-Chief',
+        'editor' => 'Managing Editor',
     ],
     'footer' => [
         'about' => 'A news site that keeps Egypt in focus, bringing you the key stories and analysis from Egypt, the region and the world in clear language.',

@@ -35,12 +35,7 @@ return [
     // Labels of the masthead credits beside the logo and in the footer; the names are set in the panel.
     'masthead' => [
         'chairman' => 'رئيس مجلس الإدارة',
-        'editor' => 'رئيس التحرير',
-    ],
-    // The editor's label stretched with tatweel so its line ends with the chairman's beside the logo (measured in IBM Plex
-    // Sans Arabic Bold: 8 + 16 tatweel). Shown there only; screen readers and the footer get the plain label above.
-    'masthead_fitted' => [
-        'editor' => 'رئيــــــــس التحريــــــــــــــــر',
+        'editor' => 'مدير مجلس التحرير',
     ],
     'footer' => [
         'about' => 'موقع إخباري يضع مصر في بؤرة الضوء، ويقدّم لك أهم الأخبار والتحليلات من مصر والمنطقة والعالم بلغة واضحة.',
