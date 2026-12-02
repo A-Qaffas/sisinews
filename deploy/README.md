@@ -137,6 +137,20 @@ for rollback; backup `sisi-db-20261126-0446.sql.gz` taken just before). Asked by
 - Home "latest news" is now the 10 newest stories. Before, it skipped the 9 already in the slider and the strip.
 - Before installing, the server's code was compared with the last deployed commit: only line endings differed.
 
+## Breaking bar, top event, tag pages, read counts, social icons (2026-12-02)
+
+Full release `sisi-news-20261202-214556.tgz` (previous full release: `sisi-news-20261126-133957.tgz`, kept in
+`~/sisi.news-uploads/`; the masthead label change of 2026-11-30 was a small update on top of it, so a rollback to that
+tarball also needs `masthead-20261130-065505-prev` re-applied by hand or the masthead commit redeployed). Backup
+`sisi-db-20261202-1309.sql.gz` taken just before. Before installing, the server's code matched commit e0e99b2.
+- Migration `add_view_count_to_article_translations` added the running read total and filled it from
+  `article_daily_views` (83,042 reads on 2,253 versions, equal to the daily rows).
+- `deploy/one-off/2026-12-02-social-links.php` set Facebook (facebook.com/si.news) and Instagram
+  (instagram.com/si_si_news) on the owner's go-ahead; the other networks stay empty until an admin fills them in Site settings.
+- Breaking flags set before this release have no end time and no longer show; the panel now always asks for a duration.
+- Checked on live: `/ar`, `/en`, a story page, a tag page and `css/filament/filament/app.css` answer 200; read counts show;
+  no breaking bar while nothing is flagged; both social icons show in the footer and the top bar of `/ar` and `/en`.
+
 ## Rollback
 
 - Code: re-run step 3 with the previous tarball from `~/sisi.news-uploads/`.
