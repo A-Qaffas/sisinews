@@ -9,9 +9,10 @@ use App\Models\Article;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Support\Facades\DB;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
-/** The WordPress-like story list and its quick edit (asked for on 2026-12-02). */
+/** The WordPress-like story list and its in-row quick edit (asked for on 2026-12-02). */
 class StoryListTest extends AdminTestCase
 {
     private function views(Article $article, Locale $locale, int $views, string $day = '2026-11-30'): void
@@ -19,6 +20,59 @@ class StoryListTest extends AdminTestCase
         DB::table('article_daily_views')->insert([
             'article_translation_id' => $this->version($article, $locale)->getKey(), 'day' => $day, 'views' => $views,
         ]);
+    }
+
+    /** Opens the row's quick edit, fills it and presses Save, as a reviewer does in the list. */
+    private function quickEdit(Article $article, array $data): Testable
+    {
+        return Livewire::test(ListArticles::class)
+            ->callAction(TestAction::make('quickEdit')->table($article))
+            ->assertSet('quickEditId', $article->getKey())
+            ->fillForm($data, 'quickEditForm')
+            ->call('saveQuickEdit')
+            ->assertHasNoFormErrors(form: 'quickEditForm');
+    }
+
+    public function test_quick_edit_opens_inside_the_row_and_cancel_closes_it(): void
+    {
+        $editor = User::factory()->editor()->create();
+        $article = $this->story($editor, TranslationStatus::Draft, null);
+        $other = $this->story($editor, TranslationStatus::Draft, null);
+        $this->actingAs($editor);
+
+        Livewire::test(ListArticles::class)
+            ->assertDontSeeHtml('sisi-qe-panel')
+            ->callAction(TestAction::make('quickEdit')->table($article))
+            ->assertSeeHtml('sisi-qe-panel')
+            ->assertSee($this->version($article, Locale::Ar)->title)
+            ->assertSchemaStateSet(['ar_title' => $this->version($article, Locale::Ar)->title, 'ar_status' => 'keep'], 'quickEditForm')
+            ->callAction(TestAction::make('quickEdit')->table($other))
+            ->assertSet('quickEditId', $other->getKey())
+            ->call('cancelQuickEdit')
+            ->assertSet('quickEditId', null)
+            ->assertDontSeeHtml('sisi-qe-panel');
+    }
+
+    public function test_a_forged_row_id_opens_and_saves_nothing(): void
+    {
+        $section = $this->category();
+        $journalist = $this->journalistIn($section);
+        $article = $this->story($journalist, TranslationStatus::Draft, null, $section);
+        $title = $this->version($article, Locale::Ar)->title;
+        $this->actingAs($journalist);
+
+        Livewire::test(ListArticles::class)
+            ->call('openQuickEdit', $article->getKey())
+            ->assertForbidden();
+
+        Livewire::test(ListArticles::class)
+            ->set('quickEditId', $article->getKey())
+            ->assertDontSeeHtml('sisi-qe-panel')
+            ->set('quickEditData', ['ar_title' => 'forged', 'ar_status' => 'publish', 'category_id' => $section->getKey()])
+            ->call('saveQuickEdit');
+
+        $this->assertSame($title, $this->version($article, Locale::Ar)->title);
+        $this->assertSame(TranslationStatus::Draft, $this->version($article, Locale::Ar)->status);
     }
 
     public function test_the_list_shows_title_section_author_status_views_and_date(): void
@@ -112,15 +166,13 @@ class StoryListTest extends AdminTestCase
         $arBefore = $this->version($article, Locale::Ar)->only(['body', 'excerpt']);
         $this->actingAs(User::factory()->editor()->create());
 
-        Livewire::test(ListArticles::class)
-            ->callAction(TestAction::make('quickEdit')->table($article), [
-                'ar_title' => 'عنوان جديد',
-                'category_id' => $to->getKey(),
-                'author_id' => $other->getKey(),
-                'ar_status' => 'publish',
-                'en_status' => 'keep',
-            ])
-            ->assertHasNoFormErrors();
+        $this->quickEdit($article, [
+            'ar_title' => 'عنوان جديد',
+            'category_id' => $to->getKey(),
+            'author_id' => $other->getKey(),
+            'ar_status' => 'publish',
+            'en_status' => 'keep',
+        ])->assertSet('quickEditId', null);
 
         $article->refresh();
         $ar = $this->version($article, Locale::Ar);
@@ -140,9 +192,7 @@ class StoryListTest extends AdminTestCase
         $article->forceFill(['is_breaking' => true, 'breaking_until' => now()->addHour()])->save();
         $this->actingAs($editor);
 
-        Livewire::test(ListArticles::class)
-            ->callAction(TestAction::make('quickEdit')->table($article), ['ar_status' => 'draft'])
-            ->assertHasNoFormErrors();
+        $this->quickEdit($article, ['ar_status' => 'draft']);
 
         $ar = $this->version($article, Locale::Ar);
         $this->assertSame(TranslationStatus::Draft, $ar->status);
@@ -158,9 +208,9 @@ class StoryListTest extends AdminTestCase
         $this->version($article, Locale::Ar)->forceFill(['body' => null])->save();
         $this->actingAs($editor);
 
-        Livewire::test(ListArticles::class)
-            ->callAction(TestAction::make('quickEdit')->table($article), ['ar_status' => 'publish'])
-            ->assertNotified('Nothing was changed');
+        $this->quickEdit($article, ['ar_status' => 'publish'])
+            ->assertNotified('Nothing was changed')
+            ->assertSet('quickEditId', $article->getKey());
 
         $this->assertSame(TranslationStatus::Draft, $this->version($article, Locale::Ar)->status);
     }

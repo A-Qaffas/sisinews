@@ -19,15 +19,14 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Grid;
-use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * "Quick edit" in the story list, like WordPress: headline, section, author and published/draft, without opening
- * the story. Reviewers only (stories.publish), as the newsroom asked on 2026-12-02: the people who review, not the
- * people whose work is reviewed. Every check of the full form still applies: fields go through ArticleWriter (policy
+ * "Quick edit" in the story list, like WordPress: the row itself opens into a small form (headline, section, author,
+ * published/draft), with no pop-up and no other page. Reviewers only (stories.publish), as the newsroom asked on
+ * 2026-12-02: the people who review, not the people whose work is reviewed. Every check of the full form still applies: fields go through ArticleWriter (policy
  * per part), and status moves only through EditorialWorkflow, so each one is audited like a button on the edit page.
  */
 final class QuickEdit
@@ -38,34 +37,41 @@ final class QuickEdit
 
     public const KEEP = 'keep';
 
+    /** The row button: opens the editor in the row itself (ListArticles::openQuickEdit), like WordPress. */
     public static function make(): Action
     {
         return Action::make('quickEdit')
             ->label(__('Quick edit'))
             ->icon(Heroicon::Bolt)
-            ->modalHeading(__('Quick edit'))
-            ->modalWidth(Width::TwoExtraLarge)
-            ->modalSubmitActionLabel(__('Save'))
             ->visible(fn (Article $record): bool => self::allowed(self::user(), $record))
-            ->fillForm(fn (Article $record): array => self::state($record))
-            ->schema(fn (Article $record): array => [
-                Grid::make(['default' => 1, 'md' => 2])->schema([
-                    ...array_map(fn (Locale $locale) => self::titleInput($record, $locale), Locale::cases()),
-                    Select::make('category_id')
-                        ->label(__('Category'))
-                        ->options(fn (): array => ArticleAccess::categoryOptions(self::user(), $record))
-                        ->required()
-                        ->searchable(),
-                    Select::make('author_id')
-                        ->label(__('Author'))
-                        ->options(fn (): array => ArticleForm::authorOptions($record))
-                        ->required()
-                        ->searchable()
-                        ->visible(fn (): bool => self::user()->hasPermission(Permission::EditAllStories)),
-                    ...array_map(fn (Locale $locale) => self::statusSelect($record, $locale), Locale::cases()),
-                ]),
-            ])
-            ->action(fn (Article $record, array $data, Action $action) => self::save($record, $data, $action));
+            ->action(fn (Article $record, $livewire) => $livewire->openQuickEdit($record->getKey()));
+    }
+
+    /**
+     * The fields shown in the row. Native selects: a searchable dropdown would be cut off by the table's
+     * scroll box, and a newsroom has few sections and writers.
+     *
+     * @return array<int, Grid>
+     */
+    public static function components(Article $record): array
+    {
+        return [
+            Grid::make(['default' => 1, 'md' => 2, 'xl' => 4])->schema([
+                ...array_map(fn (Locale $locale) => self::titleInput($record, $locale), Locale::cases()),
+                Select::make('category_id')
+                    ->label(__('Category'))
+                    ->options(fn (): array => ArticleAccess::categoryOptions(self::user(), $record))
+                    ->required()
+                    ->native(),
+                Select::make('author_id')
+                    ->label(__('Author'))
+                    ->options(fn (): array => ArticleForm::authorOptions($record))
+                    ->required()
+                    ->native()
+                    ->visible(fn (): bool => self::user()->hasPermission(Permission::EditAllStories)),
+                ...array_map(fn (Locale $locale) => self::statusSelect($record, $locale), Locale::cases()),
+            ]),
+        ];
     }
 
     public static function allowed(User $user, Article $article): bool
@@ -74,7 +80,7 @@ final class QuickEdit
     }
 
     /** @return array<string, mixed> */
-    private static function state(Article $record): array
+    public static function state(Article $record): array
     {
         $state = ['category_id' => $record->category_id, 'author_id' => $record->author_id];
         foreach (Locale::cases() as $locale) {
@@ -91,6 +97,7 @@ final class QuickEdit
             ->label(__(':language title', ['language' => StatusPresenter::language($locale)]))
             ->required()
             ->maxLength(255)
+            ->columnSpan(['xl' => 2])
             ->extraInputAttributes(['dir' => $locale->dir(), 'lang' => $locale->value])
             ->visible(fn (): bool => $record->translation($locale) !== null)
             ->disabled(fn (): bool => ! ArticleAccess::canEditTranslation(self::user(), $record, $locale));
@@ -105,6 +112,7 @@ final class QuickEdit
             ->label(__(':language status', ['language' => $language]))
             ->options(fn (): array => self::statusOptions($translation))
             ->selectablePlaceholder(false)
+            ->native()
             ->visible($translation !== null);
     }
 
@@ -132,8 +140,12 @@ final class QuickEdit
         return $options;
     }
 
-    /** @param  array<string, mixed>  $data */
-    private static function save(Article $record, array $data, Action $action): void
+    /**
+     * Saves the row. False when nothing could be saved (the reason is already on screen), so the row stays open.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public static function save(Article $record, array $data): bool
     {
         $user = self::user();
         abort_unless(self::allowed($user, $record), 403);
@@ -143,7 +155,8 @@ final class QuickEdit
             app(ArticleWriter::class)->update($record, self::writerData($record, $data), $user);
         } catch (ValidationException $exception) {
             WorkflowOutcome::refuse(collect($exception->errors())->flatten()->implode(' '));
-            $action->halt();
+
+            return false;
         }
 
         $record->load('translations');
@@ -168,6 +181,9 @@ final class QuickEdit
         if ($moved === []) {
             Notification::make()->success()->title(__('Saved'))->send();
         }
+
+        // A refused move (its reason is on screen) keeps the row open, so it can be fixed or cancelled.
+        return ! in_array(false, $moved, true);
     }
 
     /** The audited moves behind "Publish now" and "Back to draft". */

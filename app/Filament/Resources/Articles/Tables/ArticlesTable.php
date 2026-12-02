@@ -22,6 +22,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
@@ -42,6 +43,13 @@ class ArticlesTable
                 'first_published_at' => self::firstPublishedAt(),
             ]))
             ->columns([
+                // Empty, except in the row open for quick edit, where it holds the form (WordPress-like, no pop-up).
+                ViewColumn::make('quick_edit')
+                    ->label('')
+                    ->view('filament.tables.quick-edit-cell')
+                    ->disabledClick()
+                    ->extraHeaderAttributes(['class' => 'sisi-qe-header'])
+                    ->extraCellAttributes(['class' => 'sisi-qe-host']),
                 ImageColumn::make('hero_image')
                     ->label('')
                     ->state(fn (Article $record): ?string => HeroImages::url($record->hero_image, 'thumb'))
@@ -117,7 +125,8 @@ class ArticlesTable
                 TrashedFilter::make()
                     ->visible(fn (): bool => auth()->user()->hasPermission(Permission::PurgeStories)),
             ])
-            ->recordUrl(fn (Article $record): ?string => $record->trashed()
+            ->recordClasses(fn (Article $record): ?string => self::isQuickEditing($table, $record) ? 'sisi-qe-row' : null)
+            ->recordUrl(fn (Article $record): ?string => $record->trashed() || self::isQuickEditing($table, $record)
                 ? null
                 : ArticleResource::getUrl('edit', ['record' => $record]))
             ->recordActions([
@@ -139,6 +148,13 @@ class ArticlesTable
                     ArticleResource::deleteAction(),
                 ]),
             ]);
+    }
+
+    private static function isQuickEditing(Table $table, Article $record): bool
+    {
+        $open = $table->getLivewire()->quickEditId ?? null;
+
+        return $open !== null && (string) $open === (string) $record->getKey();
     }
 
     /**

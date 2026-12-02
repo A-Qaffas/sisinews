@@ -228,4 +228,53 @@
         background: var(--primary-50);
     }
 
+    /*
+     * Quick edit inside the story list's row (filament.tables.quick-edit-cell). The host column is empty and takes no
+     * room; in the open row the other cells are hidden and the panel is laid over the full width of the table.
+     */
+    .sisi-qe-header,
+    .sisi-qe-host {
+        width: 0;
+        padding: 0 !important;
+    }
+
+    .fi-ta-content:has(.sisi-qe) {
+        position: relative;
+    }
+
+    tr.sisi-qe-row > td {
+        vertical-align: top;
+    }
+
+    tr.sisi-qe-row > td:not(.sisi-qe-host) > * {
+        visibility: hidden;
+    }
+
+    tr.sisi-qe-row,
+    tr.sisi-qe-row:hover {
+        background: var(--primary-50);
+    }
+
+    .sisi-qe-panel {
+        position: absolute;
+        z-index: 2;
+        inset-inline: 0;
+        display: grid;
+        gap: 0.75rem;
+        padding: 1rem 1.25rem;
+        border-block: 2px solid var(--primary-500);
+        background: var(--primary-50);
+    }
+
+    .sisi-qe-heading {
+        color: var(--gray-950);
+        font-size: 0.875rem;
+        font-weight: 600;
+    }
+
+    .sisi-qe-buttons {
+        display: flex;
+        gap: 0.5rem;
+    }
+
 </style>
