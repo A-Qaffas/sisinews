@@ -4,7 +4,7 @@
   screen-reader-only text. The home page passes $topEvent: the "top event" banner closes the column, under the list.
 --}}
 @php($topEvent ??= null)
-<div class="lg:sticky lg:top-6">
+<div class="sidebar-sticky">
 @if ($mostRead->isNotEmpty())
 <div class="tabs-stack" data-tabs>
     <div class="tab-list" role="tablist" aria-label="{{ __('layout.tabs_label') }}" hidden>

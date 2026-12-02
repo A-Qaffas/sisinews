@@ -646,3 +646,12 @@ html[dir='rtl'] .top-event__arrow {
 .top-event:focus-visible .top-event__more {
     color: #fff;
 }
+
+/* The Most Read column follows the reader only when it fits the window with room for the breaking bar below it;
+   on a short laptop screen it scrolls with the page, so its last story and the top-event banner stay reachable. */
+@media (min-width: 64rem) and (min-height: 52rem) {
+    .sidebar-sticky {
+        position: sticky;
+        top: 1.5rem;
+    }
+}
