@@ -8,6 +8,7 @@ use App\Filament\Resources\Articles\ArticleResource;
 use App\Filament\Resources\Articles\Pages\CreateArticle;
 use App\Filament\Resources\Articles\Pages\EditArticle;
 use App\Filament\Resources\Articles\Support\ArticleWriter;
+use App\Filament\Support\StoryImages;
 use App\Models\Article;
 use App\Models\ArticleTranslation;
 use App\Models\User;
@@ -216,7 +217,7 @@ class ArticlePermissionsTest extends AdminTestCase
             ->assertHasFormErrors(['hero_image']);
 
         Livewire::test(CreateArticle::class)
-            ->fillForm([...$base, 'hero_image' => UploadedFile::fake()->image('huge.jpg')->size(6000)])
+            ->fillForm([...$base, 'hero_image' => UploadedFile::fake()->image('huge.jpg')->size(StoryImages::MAX_KB + 1)])
             ->call('create')
             ->assertHasFormErrors(['hero_image']);
 

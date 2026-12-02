@@ -7,6 +7,7 @@ use App\Enums\TranslationStatus;
 use App\Filament\Resources\Articles\Pages\CreateArticle;
 use App\Filament\Resources\Articles\Pages\EditArticle;
 use App\Filament\Resources\Articles\Pages\ListArticles;
+use App\Filament\Support\Taxonomy\TagWriter;
 use App\Models\Article;
 use App\Models\User;
 use Livewire\Livewire;
@@ -174,25 +175,26 @@ class ArticleAuthoringTest extends AdminTestCase
         $this->assertSame($before, $this->version($article, Locale::En)->only(['title', 'body']));
     }
 
-    public function test_tags_are_attached_and_a_new_tag_can_be_created_from_the_form(): void
+    public function test_keywords_are_attached_and_a_new_one_is_created_by_typing_it(): void
     {
         $category = $this->category();
         $this->actingAs($this->journalistIn($category));
+        $economy = app(TagWriter::class)->findOrCreate('Economy', 'اقتصاد');
 
-        $component = Livewire::test(CreateArticle::class)
+        Livewire::test(CreateArticle::class)
             ->fillForm([
                 'category_id' => $category->getKey(),
                 'en' => ['title' => 'Tagged', 'body' => '<p>Text</p>'],
+                'tag_names' => ['اقتصاد', 'أسعار الذهب'],
             ])
-            ->mountFormComponentAction('tags', 'createOption')
-            ->setFormComponentActionData(['name_en' => 'Economy', 'name_ar' => 'اقتصاد'])
-            ->callMountedFormComponentAction();
-
-        $component->call('create')->assertHasNoFormErrors();
+            ->call('create')
+            ->assertHasNoFormErrors();
 
         $article = Article::query()->with('tags.translations')->firstOrFail();
-        $this->assertCount(1, $article->tags);
-        $this->assertEqualsCanonicalizing(['Economy', 'اقتصاد'], $article->tags->first()->translations->pluck('name')->all());
+        $this->assertCount(2, $article->tags);
+        $this->assertTrue($article->tags->contains($economy), 'an existing keyword is reused, by its name in either language');
+        $new = $article->tags->firstWhere('id', '!=', $economy->getKey());
+        $this->assertSame(['ar' => 'أسعار الذهب'], $new->translations->mapWithKeys(fn ($t) => [$t->locale->value => $t->name])->all());
     }
 
     public function test_a_journalist_sees_only_their_own_stories_in_the_list(): void

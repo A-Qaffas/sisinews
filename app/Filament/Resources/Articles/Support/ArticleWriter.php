@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Articles\Support;
 
 use App\Enums\Locale;
 use App\Enums\Permission;
+use App\Filament\Support\Taxonomy\TagKeywords;
 use App\Models\Article;
 use App\Models\Category;
 use App\Models\Tag;
@@ -152,10 +153,16 @@ final class ArticleWriter
         return User::query()->whereKey($data['author_id'])->where('is_active', true)->value('id');
     }
 
-    /** @param  array<string, mixed>  $data */
+    /**
+     * The form sends keyword names (`tag_names`, created when new); `tags` (ids) is kept for other callers.
+     *
+     * @param  array<string, mixed>  $data
+     */
     private function syncTags(Article $article, array $data): void
     {
-        if (array_key_exists('tags', $data)) {
+        if (array_key_exists('tag_names', $data)) {
+            $article->tags()->sync(TagKeywords::resolve(Arr::wrap($data['tag_names'])));
+        } elseif (array_key_exists('tags', $data)) {
             $article->tags()->sync(Tag::query()->whereKey(Arr::wrap($data['tags']))->pluck('id')->all());
         }
     }

@@ -159,7 +159,7 @@ class ArticleFormLocksTest extends AdminTestCase
         $this->actingAs(User::factory()->editor()->create());
         $reviewerList = Livewire::test(ListArticles::class)
             ->assertTableColumnDoesNotHaveDescription('category', 'Not your section', $lost);
-        $this->assertTrue($reviewerList->instance()->getTable()->getColumn('category')->isToggledHiddenByDefault());
+        $this->assertFalse($reviewerList->instance()->getTable()->getColumn('category')->isToggledHiddenByDefault(), 'the WordPress-like list shows the section to everyone (2026-12-02)');
     }
 
     // --- a story credited to an inactive account (every launch story: the desk byline) -------

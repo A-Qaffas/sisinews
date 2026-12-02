@@ -87,8 +87,8 @@ class ManageSiteSettings extends Page
                     ->schema([
                         self::nameInput('chairman', Locale::Ar, __('Chairman of the Board (Arabic)')),
                         self::nameInput('chairman', Locale::En, __('Chairman of the Board (English)')),
-                        self::nameInput('editor', Locale::Ar, __('Editor-in-Chief (Arabic)')),
-                        self::nameInput('editor', Locale::En, __('Editor-in-Chief (English)')),
+                        self::nameInput('editor', Locale::Ar, __('Managing Editor (Arabic)')),
+                        self::nameInput('editor', Locale::En, __('Managing Editor (English)')),
                     ]),
                 Section::make(__('Top event'))
                     ->description(__('A banner under the Most Read list on the home page. It leads to every story with the chosen tag, newest first, and hides itself in a language with no published story under that tag.'))

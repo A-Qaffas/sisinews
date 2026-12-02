@@ -21,6 +21,8 @@ class HtmlSanitizerTest extends TestCase
         'ul' => [], 'ol' => [], 'li' => [], 'blockquote' => ['dir', 'lang'], 'hr' => [],
         'a' => ['href', 'title', 'rel', 'target'], 'img' => ['src', 'alt', 'width', 'height'],
         'figure' => [], 'figcaption' => [], 'span' => ['dir', 'lang'],
+        'table' => ['dir'], 'caption' => [], 'thead' => [], 'tbody' => [], 'tfoot' => [], 'tr' => [],
+        'th' => ['colspan', 'rowspan'], 'td' => ['colspan', 'rowspan'],
     ];
 
     private static string $cacheDir;
@@ -118,6 +120,8 @@ class HtmlSanitizerTest extends TestCase
             'video with onerror' => ['<video src="x" onerror="alert(1)"><source src="x"></video>'],
             'details ontoggle' => ['<details open ontoggle="alert(1)"><summary>x</summary></details>'],
             'table' => ['<table><tr><td onclick="alert(1)">x</td></tr></table>'],
+            'table with style and width' => ['<table style="position:fixed" width="100%" class="x" border="1"><tr><td style="background:url(javascript:alert(1))" bgcolor="red" width="9">x</td></tr></table>'],
+            'table background' => ['<table background="javascript:alert(1)"><tr><th background="javascript:alert(1)">x</th></tr></table>'],
         ];
     }
 
@@ -179,6 +183,8 @@ class HtmlSanitizerTest extends TestCase
             'rtl and lang attributes' => ['<p dir="rtl" lang="ar">نص عربي مع <span dir="ltr" lang="en">English words</span> داخله</p>'],
             'direction on blocks' => ['<h2 dir="rtl" lang="ar">عنوان</h2><blockquote dir="ltr" lang="en"><p>An English quote</p></blockquote>'],
             'emoji' => ['<p>Good news 🎉 أخبار سارة 🇪🇬</p>'],
+            'table' => ['<table><caption>أسعار الذهب</caption><thead><tr><th>العيار</th><th>السعر</th></tr></thead><tbody><tr><td>عيار 21</td><td>3,950 جنيه</td></tr></tbody></table>'],
+            'table with merged cells' => ['<table dir="rtl"><tbody><tr><th colspan="2">اليوم</th></tr><tr><td rowspan="2"><p>عيار 24</p></td><td>4,500</td></tr><tr><td>4,510</td></tr></tbody></table>'],
         ];
     }
 
@@ -241,6 +247,25 @@ class HtmlSanitizerTest extends TestCase
     public function test_an_image_without_alt_gets_an_empty_alt_not_its_file_name(): void
     {
         $this->assertSame('<img src="/storage/a.jpg" alt="">', HtmlSanitizer::clean('<img src="/storage/a.jpg">'));
+    }
+
+    /**
+     * The rich editor writes a colgroup with inline widths and a paragraph in every cell. The table and its text
+     * stay; the widths go (2026-12-02: before tables were allowed, the whole table was stripped on save).
+     */
+    public function test_a_table_from_the_editor_keeps_its_cells_and_loses_only_the_column_widths(): void
+    {
+        $editor = '<table><colgroup><col style="min-width: 25px"><col style="min-width: 25px"></colgroup><tbody>'
+            .'<tr><th colspan="1" rowspan="1"><p>العيار</p></th><th colspan="1" rowspan="1"><p>السعر</p></th></tr>'
+            .'<tr><td colspan="1" rowspan="1"><p>21</p></td><td colspan="1" rowspan="1"><p>3,950</p></td></tr></tbody></table>';
+
+        $clean = HtmlSanitizer::clean($editor);
+
+        $this->assertStringNotContainsString('col', str_replace(['colspan'], '', $clean));
+        $this->assertStringNotContainsString('style', $clean);
+        $this->assertStringContainsString('<th colspan="1" rowspan="1"><p>العيار</p></th>', $clean);
+        $this->assertStringContainsString('<td colspan="1" rowspan="1"><p>3,950</p></td>', $clean);
+        $this->assertWithinAllowList($clean);
     }
 
     public function test_elements_outside_the_allow_list_are_unwrapped_to_their_text(): void

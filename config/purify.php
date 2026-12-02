@@ -53,6 +53,16 @@ return [
                 'figure',
                 'figcaption',
                 'span[dir|lang]',
+                // Tables (gold prices, results, schedules): structure only. No style, class or width, so a
+                // pasted table cannot bring its source site's look; colspan/rowspan come from merged cells.
+                'table[dir]',
+                'caption',
+                'thead',
+                'tbody',
+                'tfoot',
+                'tr',
+                'th[colspan|rowspan]',
+                'td[colspan|rowspan]',
             ]),
             // data:, javascript:, vbscript:, ftp: and friends are not on this list, so they are dropped.
             'URI.AllowedSchemes' => ['http' => true, 'https' => true, 'mailto' => true, 'tel' => true],

@@ -6,6 +6,7 @@ use App\Enums\Locale;
 use App\Enums\Permission;
 use App\Enums\TranslationStatus;
 use App\Filament\Resources\Articles\ArticleResource;
+use App\Filament\Resources\Articles\Support\QuickEdit;
 use App\Filament\Support\PhoneFriendly;
 use App\Filament\Support\StatusPresenter;
 use App\Filament\Support\TaxonomyLabels;
@@ -16,38 +17,46 @@ use Carbon\CarbonImmutable;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Actions\RestoreAction;
+use Filament\Forms\Components\DatePicker;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Facades\DB;
 
 class ArticlesTable
 {
     public static function configure(Table $table): Table
     {
         return $table
+            // WordPress-like (asked for on 2026-12-02): title, section, author, status, views, date. A phone (390 px)
+            // fits one headline, a compact status and the row button; every other column starts at md.
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->addSelect([
+                'views_total' => self::viewsTotal(),
+                'first_published_at' => self::firstPublishedAt(),
+            ]))
             ->columns([
-                // A phone (390 px) fits one headline, a compact status and the row button; every
-                // other column starts at md, so nothing needs horizontal scrolling.
                 ImageColumn::make('hero_image')
                     ->label('')
                     ->state(fn (Article $record): ?string => HeroImages::url($record->hero_image, 'thumb'))
                     ->imageSize(40)
                     ->square()
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->visibleFrom('md'),
                 self::phoneHeadlineColumn(),
-                self::titleColumn(Locale::Ar)->visibleFrom('md'),
-                self::titleColumn(Locale::En)->visibleFrom('md'),
-                // Journalists see it by default: a story in a section that is no longer theirs says so here.
+                self::titleColumn()->visibleFrom('md'),
+                // A journalist's story in a section that is no longer theirs says so here.
                 TextColumn::make('category')
                     ->label(__('Category'))
                     ->state(fn (Article $record): string => $record->category->nameIn(Locale::current()))
                     ->description(fn (Article $record): ?string => self::notYourSection($record))
-                    ->toggleable(isToggledHiddenByDefault: fn (): bool => auth()->user()->hasPermission(Permission::EditAllStories))
+                    ->toggleable()
                     ->visibleFrom('md'),
                 TextColumn::make('author.name')
                     ->label(__('Author'))
@@ -55,18 +64,28 @@ class ArticlesTable
                     ->visible(fn (): bool => auth()->user()->hasPermission(Permission::EditAllStories))
                     ->visibleFrom('md'),
                 self::versionsColumn(),
+                TextColumn::make('views_total')
+                    ->label(__('Views'))
+                    ->numeric()
+                    ->alignEnd()
+                    ->sortable()
+                    ->toggleable()
+                    ->visibleFrom('lg'),
                 IconColumn::make('is_breaking')
                     ->label(__('Breaking'))
                     ->boolean()
                     ->toggleable(isToggledHiddenByDefault: true)
                     ->visibleFrom('md'),
-                TextColumn::make('updated_at')
-                    ->label(__('Updated'))
+                // A published story shows when it went (or goes) live, any other when it was last edited.
+                TextColumn::make('date')
+                    ->label(__('Date'))
+                    ->state(fn (Article $record): CarbonImmutable => self::date($record))
                     ->dateTime(fn (): string => StatusPresenter::dateFormat(), StatusPresenter::TIMEZONE)
-                    ->sortable()
+                    ->description(fn (Article $record): string => $record->first_published_at !== null ? __('Published') : __('Last edited'))
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderByRaw(self::dateSql().' '.($direction === 'asc' ? 'asc' : 'desc'), self::dateBindings()))
                     ->visibleFrom('md'),
             ])
-            ->defaultSort('updated_at', 'desc')
+            ->defaultSort(fn (Builder $query): Builder => $query->orderByRaw(self::dateSql().' desc', self::dateBindings()))
             ->filters([
                 SelectFilter::make('status')
                     ->label(__('Status (any language)'))
@@ -80,7 +99,21 @@ class ArticlesTable
                 SelectFilter::make('author_id')
                     ->label(__('Author'))
                     ->options(fn (): array => User::query()->orderBy('name')->pluck('name', 'id')->all())
+                    ->searchable()
                     ->visible(fn (): bool => auth()->user()->hasPermission(Permission::EditAllStories)),
+                Filter::make('date')
+                    ->schema([
+                        DatePicker::make('from')->label(__('From')),
+                        DatePicker::make('until')->label(__('Until')),
+                    ])
+                    ->columns(2)
+                    ->query(fn (Builder $query, array $data): Builder => self::dateRange($query, $data['from'] ?? null, $data['until'] ?? null))
+                    ->indicateUsing(fn (array $data): ?string => match (true) {
+                        filled($data['from'] ?? null) && filled($data['until'] ?? null) => __('Date: :from to :until', ['from' => $data['from'], 'until' => $data['until']]),
+                        filled($data['from'] ?? null) => __('Date: from :from', ['from' => $data['from']]),
+                        filled($data['until'] ?? null) => __('Date: until :until', ['until' => $data['until']]),
+                        default => null,
+                    }),
                 TrashedFilter::make()
                     ->visible(fn (): bool => auth()->user()->hasPermission(Permission::PurgeStories)),
             ])
@@ -98,6 +131,8 @@ class ArticlesTable
                         self::notYourSection($record) !== null => __("Read only: this story's section is not one of yours"),
                         default => __('Read only: it is with the Editor-in-chief, or published'),
                     })),
+                // Reviewers only: headline, section, author and published/draft without opening the story.
+                PhoneFriendly::iconOnPhone(QuickEdit::make()->link()),
                 // Rare, destructive moves live behind one icon so the row never outgrows a laptop screen.
                 ActionGroup::make([
                     RestoreAction::make(),
@@ -108,7 +143,7 @@ class ArticlesTable
 
     /**
      * Phones only: the Arabic headline, or the English one when the story has no Arabic version.
-     * Searching still goes through the two language columns (hidden, not removed, on a phone).
+     * Searching still goes through the title column (hidden, not removed, on a phone).
      */
     private static function phoneHeadlineColumn(): TextColumn
     {
@@ -137,25 +172,74 @@ class ArticlesTable
         return $user->hasPermission(Permission::EditAllStories) || $user->canWriteIn($record->category_id) ? null : __('Not your section');
     }
 
-    private static function titleColumn(Locale $locale): TextColumn
+    /**
+     * One headline, like WordPress: the Arabic one, or the English one when there is no Arabic version (the status
+     * badges already say which languages exist; a second headline per row made the list twice as tall). Search
+     * looks in both languages.
+     */
+    private static function titleColumn(): TextColumn
     {
-        $language = StatusPresenter::language($locale);
-
-        return TextColumn::make("{$locale->value}_title")
-            ->label(__(':language title', ['language' => $language]))
-            ->state(fn (Article $record): ?string => $record->translation($locale)?->title)
+        return TextColumn::make('title')
+            ->label(__('Title'))
+            ->state(fn (Article $record): ?string => ($record->translation(Locale::Ar) ?? $record->translation(Locale::En))?->title)
             ->placeholder('-')
-            // Two lines instead of a 36-character cut keeps the column narrow without hiding the headline.
             ->wrap()
             ->lineClamp(2)
-            ->extraAttributes(['dir' => $locale->dir(), 'class' => 'sisi-headline'])
-            // An RTL cell already starts on the right; only its header needs to move there to sit above the text.
-            ->extraHeaderAttributes($locale === Locale::Ar ? ['class' => 'fi-align-end'] : [])
+            ->extraAttributes(['dir' => 'auto', 'class' => 'sisi-headline sisi-headline--wide'])
             ->searchable(query: fn (Builder $query, string $search): Builder => $query->whereHas(
                 'translations',
-                fn (Builder $t) => $t->where('locale', $locale->value)
-                    ->where('title', 'like', '%'.addcslashes($search, '%_\\').'%'),
+                fn (Builder $t) => $t->where('title', 'like', '%'.addcslashes($search, '%_\\').'%'),
             ));
+    }
+
+    /** Reads summed over both languages and every day (article_daily_views, counted by App\Services\ViewCounter). */
+    private static function viewsTotal(): QueryBuilder
+    {
+        return DB::table('article_daily_views')
+            ->join('article_translations', 'article_translations.id', '=', 'article_daily_views.article_translation_id')
+            ->whereColumn('article_translations.article_id', 'articles.id')
+            ->selectRaw('COALESCE(SUM(article_daily_views.views), 0)');
+    }
+
+    /** When the story first went (or goes) live in either language; null while nothing is published. */
+    private static function firstPublishedAt(): QueryBuilder
+    {
+        return DB::table('article_translations')
+            ->whereColumn('article_translations.article_id', 'articles.id')
+            ->where('article_translations.status', TranslationStatus::Published->value)
+            ->selectRaw('MIN(article_translations.published_at)');
+    }
+
+    /** The date column as SQL (sorting and the date filter); plain subquery + COALESCE, so MySQL, MariaDB and SQLite agree. */
+    private static function dateSql(): string
+    {
+        return 'COALESCE(('.self::firstPublishedAt()->toSql().'), articles.updated_at)';
+    }
+
+    /** @return list<mixed> */
+    private static function dateBindings(): array
+    {
+        return self::firstPublishedAt()->getBindings();
+    }
+
+    private static function date(Article $record): CarbonImmutable
+    {
+        return CarbonImmutable::parse($record->first_published_at ?? $record->updated_at, config('app.timezone'));
+    }
+
+    /** Whole Cairo days, from the start of $from to the end of $until. */
+    private static function dateRange(Builder $query, ?string $from, ?string $until): Builder
+    {
+        if (filled($from)) {
+            $start = CarbonImmutable::parse($from, StatusPresenter::TIMEZONE)->startOfDay()->setTimezone(config('app.timezone'));
+            $query->whereRaw(self::dateSql().' >= ?', [...self::dateBindings(), $start->format('Y-m-d H:i:s')]);
+        }
+        if (filled($until)) {
+            $end = CarbonImmutable::parse($until, StatusPresenter::TIMEZONE)->endOfDay()->setTimezone(config('app.timezone'));
+            $query->whereRaw(self::dateSql().' <= ?', [...self::dateBindings(), $end->format('Y-m-d H:i:s')]);
+        }
+
+        return $query;
     }
 
     /**

@@ -7,6 +7,7 @@ use App\Filament\Resources\Articles\ArticleResource;
 use App\Filament\Resources\Articles\Pages\Concerns\HasWorkflowActions;
 use App\Filament\Resources\Articles\Support\ArticleAccess;
 use App\Filament\Resources\Articles\Support\ArticleWriter;
+use App\Filament\Support\Taxonomy\TagKeywords;
 use App\Models\Article;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Model;
@@ -33,7 +34,7 @@ class EditArticle extends EditRecord
         ];
     }
 
-    /** The article's own columns plus one nested state per language and the tag ids. */
+    /** The article's own columns plus one nested state per language and the keyword names. */
     protected function mutateFormDataBeforeFill(array $data): array
     {
         foreach (Locale::cases() as $locale) {
@@ -41,7 +42,7 @@ class EditArticle extends EditRecord
                 ?->only(['title', 'slug', 'excerpt', 'body', 'hero_caption', 'meta_description']) ?? [];
         }
 
-        $data['tags'] = $this->record->tags()->pluck('tags.id')->all();
+        $data['tag_names'] = TagKeywords::names($this->record->tags()->with('translations')->get());
 
         return $data;
     }

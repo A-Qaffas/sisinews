@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * The masthead credits (رئيس مجلس الإدارة / رئيس التحرير) beside the logo from md up, on a slim line of their own on
+ * The masthead credits (رئيس مجلس الإدارة / مدير مجلس التحرير) beside the logo from md up, on a slim line of their own on
  * phones, and in the footer's bottom bar. Names come from the site settings an admin edits.
  */
 class MastheadCreditsTest extends TestCase
@@ -71,7 +71,7 @@ class MastheadCreditsTest extends TestCase
 
         $html = $this->get('/ar')->assertOk()->getContent();
 
-        $expected = ['رئيس مجلس الإدارة: تغريد رفاعي [ar]', 'رئيس التحرير: ناجي أبو مغنم [ar]'];
+        $expected = ['رئيس مجلس الإدارة: تغريد رفاعي [ar]', 'مدير مجلس التحرير: ناجي أبو مغنم [ar]'];
         $this->assertSame(['header' => $expected, 'strip' => $expected, 'footer' => $expected], $this->everyVariant($html));
     }
 
@@ -108,19 +108,19 @@ class MastheadCreditsTest extends TestCase
         $this->storeName('masthead_editor_en', 'Nagy Abou Meghnem');
 
         $en = $this->get('/en')->assertOk()->getContent();
-        $expected = ['Editor-in-Chief: Nagy Abou Meghnem [en]'];
+        $expected = ['Managing Editor: Nagy Abou Meghnem [en]'];
         $this->assertSame(['header' => $expected, 'strip' => $expected, 'footer' => $expected], $this->everyVariant($en));
         $this->assertStringNotContainsString('Chairman of the Board', $en);
 
         $this->storeName('masthead_chairman_en', 'Taghreed Refaie');
         $this->assertSame(
-            ['Chairman of the Board: Taghreed Refaie [en]', 'Editor-in-Chief: Nagy Abou Meghnem [en]'],
+            ['Chairman of the Board: Taghreed Refaie [en]', 'Managing Editor: Nagy Abou Meghnem [en]'],
             $this->lines($this->get('/en')->getContent(), 'header'),
         );
 
         // The Arabic pages keep their own names.
         $this->assertSame(
-            ['رئيس مجلس الإدارة: تغريد رفاعي [ar]', 'رئيس التحرير: ناجي أبو مغنم [ar]'],
+            ['رئيس مجلس الإدارة: تغريد رفاعي [ar]', 'مدير مجلس التحرير: ناجي أبو مغنم [ar]'],
             $this->lines($this->get('/ar')->getContent(), 'footer'),
         );
     }
@@ -128,7 +128,7 @@ class MastheadCreditsTest extends TestCase
     public function test_each_line_shows_only_while_its_name_is_set(): void
     {
         $this->storeName('masthead_editor_ar', self::EDITOR_AR);
-        $this->assertSame(['رئيس التحرير: ناجي أبو مغنم [ar]'], $this->lines($this->get('/ar')->getContent(), 'header'));
+        $this->assertSame(['مدير مجلس التحرير: ناجي أبو مغنم [ar]'], $this->lines($this->get('/ar')->getContent(), 'header'));
 
         $this->storeName('masthead_editor_ar', '');
         $this->get('/ar')->assertOk()->assertDontSee('masthead-credits', false);

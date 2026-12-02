@@ -9,6 +9,7 @@ use App\Filament\Support\AdminNavigationGroup;
 use App\Filament\Support\InitialsAvatarProvider;
 use App\Filament\Support\StatusPresenter;
 use Filament\Actions\Action;
+use Filament\Forms\View\FormsIconAlias;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -18,6 +19,8 @@ use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\Support\Facades\FilamentIcon;
+use Filament\Support\Icons\Heroicon;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -50,6 +53,12 @@ class AdminPanelProvider extends PanelProvider
         50 => '#F7F3EB', 100 => '#EFEBE2', 200 => '#E0DDD6', 300 => '#C9CDD2', 400 => '#98A2AD',
         500 => '#6A7886', 600 => '#4B5B6B', 700 => '#364758', 800 => '#243648', 900 => '#172A3A', 950 => '#0E1B27',
     ];
+
+    public function boot(): void
+    {
+        // The story editor's paperclip opens the picture dialog (App\Filament\Support\StoryImages): show a picture.
+        FilamentIcon::register([FormsIconAlias::COMPONENTS_RICH_EDITOR_TOOLBAR_ATTACH_FILES => Heroicon::OutlinedPhoto]);
+    }
 
     public function panel(Panel $panel): Panel
     {

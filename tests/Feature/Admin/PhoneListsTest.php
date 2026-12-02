@@ -31,12 +31,14 @@ class PhoneListsTest extends AdminTestCase
         $this->actingAs(User::factory()->editor()->create());
         $table = Livewire::test(ListArticles::class)->instance()->getTable();
 
-        foreach (['hero_image', 'ar_title', 'en_title', 'category', 'author.name', 'is_breaking', 'updated_at'] as $secondary) {
+        foreach (['hero_image', 'title', 'category', 'author.name', 'is_breaking', 'date'] as $secondary) {
             $this->assertSame('md', $table->getColumn($secondary)->getVisibleFrom(), "{$secondary} must wait for md");
         }
 
+        $this->assertSame('lg', $table->getColumn('views_total')->getVisibleFrom(), 'views wait for a laptop-wide screen');
+
         $headline = $table->getColumn('headline');
-        $this->assertSame('md', $headline->getHiddenFrom(), 'the phone headline gives way to the two language columns at md');
+        $this->assertSame('md', $headline->getHiddenFrom(), 'the phone headline gives way to the title column at md');
         $this->assertNull($headline->getVisibleFrom());
 
         $status = $table->getColumn('versions');

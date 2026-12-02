@@ -49,7 +49,7 @@ class SiteSettingsPageTest extends AdminTestCase
             ->assertSee('Site settings')
             ->assertSee('Masthead')
             ->assertSee('Chairman of the Board (Arabic)')
-            ->assertSee('Editor-in-Chief (English)');
+            ->assertSee('Managing Editor (English)');
         $this->assertContains('Site settings', $this->sidebar());
         $this->assertSame(AdminNavigationGroup::Site, ManageSiteSettings::getNavigationGroup());
         $this->assertSame(Heroicon::OutlinedCog6Tooth, ManageSiteSettings::getNavigationIcon());

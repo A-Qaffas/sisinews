@@ -40,6 +40,8 @@
 /* ---------- Article ---------- */
 
 .sn-article {
+    /* min-width: 0 lets a wide table scroll inside the story instead of widening the page on a phone. */
+    min-width: 0;
     max-width: 48rem;
     margin-inline: auto;
 }
@@ -47,6 +49,7 @@
 /* Most Read / Latest beside the story on wide screens, below it on phones and tablets. */
 .sn-layout--aside {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 2.5rem;
 }
 
@@ -465,6 +468,55 @@
     color: var(--color-muted, #55616c);
     font-size: 0.8em;
     line-height: 1.6;
+}
+
+/*
+ * Tables (prices, results, schedules). The sanitizer strips every width and style, so the look is set here.
+ * display: block + overflow lets a wide table scroll sideways inside the column on a phone instead of
+ * widening the page; width: max-content keeps a narrow table as narrow as its content. Cells start on the
+ * reading side (right in Arabic) and figures keep their own digits.
+ */
+.sn-prose table {
+    display: block;
+    width: max-content;
+    max-width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+    font-size: 0.9em;
+    line-height: 1.6;
+    -webkit-overflow-scrolling: touch;
+}
+
+.sn-prose caption {
+    padding-block-end: 0.4em;
+    color: var(--color-muted, #55616c);
+    font-size: 0.9em;
+    text-align: start;
+}
+
+.sn-prose :is(th, td) {
+    min-width: 5rem;
+    padding: 0.45em 0.8em;
+    border: 1px solid var(--color-line, #d8cfbd);
+    text-align: start;
+    vertical-align: top;
+}
+
+.sn-prose th {
+    background: var(--color-cream-deep, #ede5d4);
+    font-weight: 700;
+}
+
+.sn-prose tbody tr:nth-child(even) td {
+    background: rgb(255 255 255 / 0.55);
+}
+
+.sn-prose :is(th, td) > p {
+    margin: 0;
+}
+
+.sn-prose :is(th, td) > * + * {
+    margin-block-start: 0.4em;
 }
 
 .sn-prose hr {

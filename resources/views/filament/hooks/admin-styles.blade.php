@@ -186,4 +186,46 @@
         text-decoration: underline;
         text-underline-offset: 0.2em;
     }
+
+    /* Keyword chips under the keyword box (filament.forms.keyword-suggestions). */
+    .sisi-keyword-chips:empty {
+        display: none;
+    }
+
+    .sisi-keyword-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.375rem;
+        margin-block-end: 0.375rem;
+    }
+
+    .sisi-keyword-label {
+        color: var(--gray-500);
+        font-size: 0.8125rem;
+    }
+
+    .sisi-keyword-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        min-height: 2rem;
+        padding: 0.125rem 0.625rem;
+        border: 1px dashed var(--primary-400);
+        border-radius: 999px;
+        color: var(--primary-700);
+        font-size: 0.8125rem;
+    }
+
+    .sisi-keyword-chip:hover,
+    .sisi-keyword-chip:focus-visible {
+        border-style: solid;
+        background: var(--primary-50);
+    }
+
+    .sisi-keyword-chip--selection {
+        border-style: solid;
+        background: var(--primary-50);
+    }
+
 </style>

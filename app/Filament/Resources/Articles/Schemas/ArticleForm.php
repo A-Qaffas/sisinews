@@ -9,17 +9,16 @@ use App\Enums\TranslationStatus;
 use App\Filament\Resources\Articles\Support\ArticleAccess;
 use App\Filament\Resources\Articles\Support\BreakingDuration;
 use App\Filament\Support\StatusPresenter;
-use App\Filament\Support\Taxonomy\TagWriter;
-use App\Filament\Support\TaxonomyLabels;
+use App\Filament\Support\StoryImages;
+use App\Filament\Support\Taxonomy\TagKeywords;
 use App\Models\Article;
-use App\Models\Tag;
 use App\Models\User;
 use App\Support\Slugger;
-use Filament\Actions\Action;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -43,10 +42,6 @@ use League\Flysystem\UnableToCheckFileExistence;
  */
 class ArticleForm
 {
-    private const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-
-    private const IMAGE_MAX_KB = 5120;
-
     public static function configure(Schema $schema): Schema
     {
         return $schema
@@ -169,7 +164,7 @@ class ArticleForm
                     ['bold', 'italic', 'underline', 'link'],
                     ['h2', 'h3'],
                     ['blockquote', 'bulletList', 'orderedList', 'horizontalRule'],
-                    ['attachFiles'],
+                    ['attachFiles', 'table'],
                     ['undo', 'redo'],
                 ])
                 ->linkProtocols(['http', 'https', 'mailto'])
@@ -180,8 +175,10 @@ class ArticleForm
                 ->fileAttachmentsDisk('public')
                 ->fileAttachmentsDirectory('articles/inline')
                 ->fileAttachmentsVisibility('public')
-                ->fileAttachmentsAcceptedFileTypes(self::IMAGE_TYPES)
-                ->fileAttachmentsMaxSize(self::IMAGE_MAX_KB)
+                ->fileAttachmentsAcceptedFileTypes(StoryImages::TYPES)
+                ->fileAttachmentsMaxSize(StoryImages::MAX_KB)
+                // Same button, our dialog: shrink and crop the picture, and a caption field that says it is printed.
+                ->registerActions([StoryImages::editorAction()])
                 ->minHeight('20rem')
                 ->extraInputAttributes($direction),
             TextInput::make('hero_caption')
@@ -236,40 +233,18 @@ class ArticleForm
                 })
                 ->required()
                 ->searchable(),
-            Select::make('tags')
-                ->label(__('Tags'))
-                ->multiple()
-                ->searchable()
-                ->getSearchResultsUsing(fn (string $search): array => TaxonomyLabels::tagOptions(
-                    Tag::query()
-                        ->with('translations')
-                        ->whereHas('translations', fn ($q) => $q->where('name', 'like', '%'.addcslashes($search, '%_\\').'%'))
-                        ->limit(50)
-                        ->get(),
-                ))
-                ->getOptionLabelsUsing(fn (array $values): array => TaxonomyLabels::tagOptions(
-                    Tag::query()->with('translations')->whereKey($values)->get(),
-                ))
-                // The default "Create" heading and button label do not say what is being created.
-                ->createOptionAction(fn (Action $action): Action => $action
-                    ->label(__('New tag'))
-                    ->tooltip(__('Add a new tag'))
-                    ->modalHeading(__('New tag'))
-                    ->modalDescription(__('Write the name in at least one language.')))
-                ->createOptionForm([
-                    TextInput::make('name_ar')
-                        ->label(__('Name (Arabic)'))
-                        ->maxLength(120)
-                        ->requiredWithout('name_en')
-                        ->extraInputAttributes(['dir' => 'rtl', 'lang' => 'ar']),
-                    TextInput::make('name_en')
-                        ->label(__('Name (English)'))
-                        ->maxLength(120)
-                        ->requiredWithout('name_ar'),
-                ])
-                ->createOptionUsing(fn (array $data): int => app(TagWriter::class)
-                    ->findOrCreate($data['name_en'] ?? null, $data['name_ar'] ?? null)
-                    ->getKey()),
+            // One box: type, pick from the type-ahead or a chip below, Enter. New words become tags on save (TagKeywords).
+            TagsInput::make('tag_names')
+                ->label(__('Keywords'))
+                ->placeholder(__('Type a keyword and press Enter'))
+                ->suggestions(fn (): array => TagKeywords::allNames())
+                ->splitKeys(['Enter', ',', '،'])
+                ->nestedRecursiveRules(['string', 'max:'.TagKeywords::MAX_NAME])
+                ->rules(['array', 'max:'.TagKeywords::MAX_PER_STORY])
+                ->validationMessages(['max' => __('At most :max keywords per story.', ['max' => TagKeywords::MAX_PER_STORY])]),
+            View::make('filament.forms.keyword-suggestions')
+                ->viewData(fn (): array => ['names' => TagKeywords::allNames(), 'statePath' => 'data.tag_names'])
+                ->hidden(fn (?Article $record): bool => ! ArticleAccess::canEditShell(self::user(), $record)),
             Select::make('author_id')
                 ->label(__('Author'))
                 ->options(fn (?Article $record): array => self::authorOptions($record))
@@ -328,24 +303,15 @@ class ArticleForm
     private static function imageSection(): Section
     {
         return Section::make(__('Hero image'))->schema([
-            FileUpload::make('hero_image')
+            StoryImages::configure(FileUpload::make('hero_image'), StoryImages::HERO_RATIOS)
                 ->label(__('Image'))
-                ->helperText(__('JPG, PNG or WebP, up to 5 MB.'))
+                ->helperText(StoryImages::helperText().' '.__('The pencil crops it; the story page shows it at 16:9.'))
                 ->disk('public')
                 ->directory('articles')
                 ->visibility('public')
-                // image() first: it sets image/*, which acceptedFileTypes() then narrows (SVG can carry script).
-                ->image()
-                ->acceptedFileTypes(self::IMAGE_TYPES)
-                ->maxSize(self::IMAGE_MAX_KB)
                 // A locked story shows its picture without the remove and pencil buttons, which would look usable.
                 ->imageEditor(fn (?Article $record): bool => ArticleAccess::canEditShell(self::user(), $record))
                 ->deletable(fn (?Article $record): bool => ArticleAccess::canEditShell(self::user(), $record))
-                // Phone photos are 12+ MP; the 128 MB host cannot decode those with GD, so shrink in the browser first.
-                ->automaticallyResizeImagesMode('contain')
-                ->automaticallyResizeImagesToWidth('1600')
-                ->automaticallyResizeImagesToHeight('1600')
-                ->automaticallyUpscaleImagesWhenResizing(false)
                 ->preventFilePathTampering(),
         ])->disabled(fn (?Article $record): bool => ! ArticleAccess::canEditShell(self::user(), $record));
     }
@@ -358,7 +324,7 @@ class ArticleForm
      *
      * @return array<int, string> user id => name
      */
-    private static function authorOptions(?Article $record): array
+    public static function authorOptions(?Article $record): array
     {
         return User::query()
             ->where(fn ($query) => $query

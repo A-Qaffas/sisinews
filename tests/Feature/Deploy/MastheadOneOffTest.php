@@ -84,8 +84,8 @@ class MastheadOneOffTest extends TestCase
         sisi_masthead_run(write: true);
 
         $this->assertSame('ناجي أبو مغنم', $this->settings()->get('masthead_editor_ar'));
-        $this->get('/ar')->assertOk()->assertSee('رئيس التحرير:')->assertSee('<bdi lang="ar">ناجي أبو مغنم</bdi>', false);
-        $this->get('/en')->assertOk()->assertSee('Editor-in-Chief:')->assertSee('<bdi lang="en">Nagy Abu Moghanem</bdi>', false);
+        $this->get('/ar')->assertOk()->assertSee('مدير مجلس التحرير:')->assertSee('<bdi lang="ar">ناجي أبو مغنم</bdi>', false);
+        $this->get('/en')->assertOk()->assertSee('Managing Editor:')->assertSee('<bdi lang="en">Nagy Abu Moghanem</bdi>', false);
     }
 
     public function test_a_dry_run_writes_nothing(): void

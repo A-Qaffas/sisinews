@@ -24,8 +24,9 @@
                 @include('site.partials.article-hero')
                 @include('site.partials.article-tools')
 
-                {{-- Staff-written HTML, sanitized by App\Support\HtmlSanitizer when it is saved; the only unescaped output on the page. --}}
-                <div class="sn-prose">{!! $translation->body !!}</div>
+                {{-- Staff-written HTML, sanitized by App\Support\HtmlSanitizer when it is saved; the only unescaped output on the page.
+                     ReaderCaptions prints each picture's caption (its alt text) under it. --}}
+                <div class="sn-prose">{!! \App\Support\Html\ReaderCaptions::apply($translation->body) !!}</div>
 
                 @include('site.partials.article-footer')
             </article>

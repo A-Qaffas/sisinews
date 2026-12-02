@@ -211,18 +211,18 @@ html:lang(en) {
     }
 
     /*
-     * Both titles end on one line too. Arabic: the editor's title is stretched with tatweel (layout.masthead_fitted) and
-     * justify hands its word space the last pixel. English: Latin cannot stretch, so "Editor-in-Chief:" is tracked to
-     * the width of "Chairman of the Board:" (measured in IBM Plex Sans Bold); the negative margin drops the tracking
-     * after the colon. Re-measure both if a label's wording changes.
+     * Both titles end on one line too. Arabic: the two titles are almost the same width already, and
+     * justify hands the shorter one's word spaces the last pixels. English: Latin cannot stretch, so "Managing Editor:" is tracked to
+     * the width of "Chairman of the Board:" (measured in IBM Plex Sans Bold: the width gap spread over its 15 letter
+     * gaps); the negative margin drops the tracking after the colon. Re-measure both if a label's wording changes.
      */
     html:lang(ar) :is(.masthead-credits--header, .masthead-credits--strip) dt {
         text-align-last: justify;
     }
 
     html:lang(en) :is(.masthead-credits--header, .masthead-credits--strip) dt[data-role='editor'] {
-        margin-inline-end: -0.2363em;
-        letter-spacing: 0.2363em;
+        margin-inline-end: -0.1952em;
+        letter-spacing: 0.1952em;
     }
 
     /* Beside the logo (md up): two stacked lines behind a hairline, about as tall as the logo itself. */
