@@ -189,6 +189,8 @@ class CategoryPageTest extends TestCase
         foreach (range(1, 9) as $i) {
             $this->makeStory(Locale::En, article: $this->inCategory($category));
         }
+        // New stories drop the breaking-bar cache; warm it again as the first measurement did.
+        $this->get($url);
         DB::flushQueryLog();
         $this->get($url)->assertOk();
 

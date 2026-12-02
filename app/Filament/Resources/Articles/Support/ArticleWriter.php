@@ -37,7 +37,7 @@ final class ArticleWriter
         $sectionId = $this->checkedSection($data, $by, null);
 
         return DB::transaction(function () use ($data, $by, $versions, $sectionId): Article {
-            $article = new Article([...$this->shellAttributes($data), 'category_id' => $sectionId]);
+            $article = new Article([...$this->shellAttributes($data, null), 'category_id' => $sectionId]);
             $article->author_id = $this->chosenAuthorId($data, $by) ?? $by->getKey();
             $article->save();
 
@@ -61,7 +61,7 @@ final class ArticleWriter
 
             if (ArticleAccess::canEditShell($by, $article)) {
                 $sectionId = $this->checkedSection($data, $by, $article);
-                $article->fill([...$this->shellAttributes($data), ...($sectionId === null ? [] : ['category_id' => $sectionId])]);
+                $article->fill([...$this->shellAttributes($data, $article), ...($sectionId === null ? [] : ['category_id' => $sectionId])]);
                 if (($authorId = $this->chosenAuthorId($data, $by)) !== null) {
                     $article->author_id = $authorId;
                 }
@@ -117,12 +117,22 @@ final class ArticleWriter
         return $id;
     }
 
-    /** @param  array<string, mixed>  $data */
-    private function shellAttributes(array $data): array
+    /**
+     * A breaking flag always gets an end time (BreakingDuration); clearing the flag clears it.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function shellAttributes(array $data, ?Article $current): array
     {
         $shell = Arr::only($data, self::SHELL);
-        if (! ($shell['is_breaking'] ?? false)) {
+
+        if (! array_key_exists('is_breaking', $shell)) {
+            unset($shell['breaking_until']);
+        } elseif (! $shell['is_breaking']) {
             $shell['breaking_until'] = null;
+        } else {
+            $choice = $data['breaking_for'] ?? null;
+            $shell['breaking_until'] = BreakingDuration::resolve(is_scalar($choice) ? (string) $choice : null, $shell['breaking_until'] ?? null, $current);
         }
 
         return $shell;

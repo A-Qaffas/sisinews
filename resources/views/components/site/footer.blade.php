@@ -15,11 +15,7 @@
 
                 @if ($socialLinks)
                     <h2 class="footer-heading mt-6">{{ __('layout.footer.follow') }}</h2>
-                    <ul class="flex flex-wrap gap-2">
-                        @foreach ($socialLinks as $label => $url)
-                            <li><a class="social-link" href="{{ $url }}" rel="noopener" target="_blank">{{ $label }}</a></li>
-                        @endforeach
-                    </ul>
+                    <x-site.social-icons :profiles="$socialLinks" />
                 @endif
 
                 @if (filled($email) || filled($phone))

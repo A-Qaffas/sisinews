@@ -225,24 +225,38 @@ class HomePageTest extends TestCase
             ->assertSee($first->nameIn(Locale::Ar));
     }
 
-    public function test_the_ticker_appears_only_when_a_story_is_breaking(): void
+    public function test_the_breaking_bar_appears_only_while_a_story_is_breaking(): void
     {
         $this->story(['title' => 'Calm day']);
 
-        $this->get('/ar')->assertOk()->assertDontSee('class="ticker"', false);
+        $this->get('/ar')->assertOk()->assertDontSee('class="breaking-bar"', false);
 
-        $this->story(['title' => 'عاجل: حدث كبير'], ['is_breaking' => true]);
+        $this->story(['title' => 'عاجل: حدث كبير'], ['is_breaking' => true, 'breaking_until' => now()->addHour()]);
 
-        $this->get('/ar')->assertOk()->assertSee('class="ticker"', false)->assertSee('عاجل: حدث كبير');
+        $this->get('/ar')->assertOk()->assertSee('class="breaking-bar"', false)->assertSee('عاجل: حدث كبير');
         // An Arabic breaking story says nothing in the English edition.
-        $this->get('/en')->assertOk()->assertDontSee('class="ticker"', false);
+        $this->get('/en')->assertOk()->assertDontSee('class="breaking-bar"', false);
     }
 
-    public function test_an_expired_breaking_story_no_longer_shows_in_the_ticker(): void
+    public function test_an_expired_breaking_story_no_longer_shows_in_the_bar(): void
     {
         $this->story(['title' => 'Old news flash'], ['is_breaking' => true, 'breaking_until' => now()->subMinute()]);
 
-        $this->get('/ar')->assertOk()->assertDontSee('class="ticker"', false);
+        $this->get('/ar')->assertOk()->assertDontSee('class="breaking-bar"', false);
+    }
+
+    public function test_the_most_read_list_stops_at_five_stories(): void
+    {
+        foreach (range(1, 8) as $i) {
+            $this->addViews($this->story(['title' => "Read {$i}", 'published_at' => now()->subMinutes($i)]), 100 - $i);
+        }
+
+        $html = $this->get('/ar')->assertOk()->getContent();
+        preg_match('/<ol class="ranked">(.*?)<\/ol>/s', $html, $list);
+
+        $this->assertSame(5, substr_count($list[1], '<li>'));
+        $this->assertStringContainsString('Read 1', $list[1]);
+        $this->assertStringNotContainsString('Read 6', $list[1]);
     }
 
     public function test_the_language_switcher_links_to_the_other_language_home(): void

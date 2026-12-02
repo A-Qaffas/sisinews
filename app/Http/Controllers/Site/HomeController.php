@@ -9,6 +9,7 @@ use App\Models\Category;
 use App\Services\LiveBroadcasts;
 use App\Services\MostRead;
 use App\Services\StoryQuery;
+use App\Services\TopEvent;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -29,11 +30,14 @@ class HomeController extends Controller
 
     private const SIDEBAR_LATEST = 6;
 
+    /** The Most Read list stops here, with the top-event banner under it (newsroom meeting, 2026-12-02). */
+    public const MOST_READ = 5;
+
     private const CATEGORY_BLOCKS = 6;
 
     private const PER_CATEGORY = 4;
 
-    public function __invoke(string $locale, MostRead $mostRead, LiveBroadcasts $live): View
+    public function __invoke(string $locale, MostRead $mostRead, LiveBroadcasts $live, TopEvent $topEvent): View
     {
         $locale = Locale::from($locale);
 
@@ -60,7 +64,8 @@ class HomeController extends Controller
             'latest' => $pick($plan['latest']),
             'sidebarLatest' => $pick($plan['sidebar']),
             'blocks' => $this->blocks($locale, $plan['blocks'], $pick),
-            'mostRead' => $mostRead->forLocale($locale),
+            'mostRead' => $mostRead->forLocale($locale, limit: self::MOST_READ),
+            'topEvent' => $topEvent->forLocale($locale),
             'liveNow' => $live->liveNow($locale),
         ]);
     }

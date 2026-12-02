@@ -43,14 +43,16 @@ return [
     |--------------------------------------------------------------------------
     | Social profiles and contact
     |--------------------------------------------------------------------------
-    | Blank entries are hidden from the footer. Set them in .env when the
-    | accounts exist (SITE_SOCIAL_FACEBOOK=https://facebook.com/...).
+    | The defaults for the site's own social pages. An admin sets the real
+    | addresses in Site settings, which win over these; an account with no
+    | address anywhere shows no icon (App\Support\SocialProfiles).
     */
     'social' => [
         'facebook' => env('SITE_SOCIAL_FACEBOOK'),
         'x' => env('SITE_SOCIAL_X'),
         'instagram' => env('SITE_SOCIAL_INSTAGRAM'),
         'youtube' => env('SITE_SOCIAL_YOUTUBE'),
+        'telegram' => env('SITE_SOCIAL_TELEGRAM'),
     ],
 
     'contact' => [
@@ -67,7 +69,8 @@ return [
     */
     'cache' => [
         'home' => 60,
-        'ticker' => 60,
+        // Breaking-news bar: also dropped whenever a flag or a status changes, and the end time is re-checked on every page.
+        'breaking' => 60,
         'navigation' => 60,
         'most_read' => 300,
         // Live-now strip and the nav dot: short so a broadcast that ended stops showing as live within a minute.

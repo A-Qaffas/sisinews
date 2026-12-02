@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
- * Adds ONE view to today's article_daily_views row for a translation, at most once
+ * Adds ONE view to today's article_daily_views row for a translation (and to its view_count total), at most once
  * per session per translation, skipping bots and non-visible translations. The
  * increment is a single atomic upsert (no read-modify-write) and a failure is
  * reported, never thrown into the page render.
@@ -45,6 +45,8 @@ final class ViewCounter
                 ['article_translation_id', 'day'],
                 ['views' => DB::raw('views + 1')],
             );
+            // The running total shown beside the story. A query, not the model: updated_at must not move.
+            DB::table('article_translations')->where('id', $id)->increment('view_count');
         } catch (Throwable $e) {
             report($e);
 

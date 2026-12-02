@@ -65,7 +65,7 @@
         </section>
 
         {{-- The sidebar's Latest tab would only repeat the list beside it, so it appears once there is reading data to rank. --}}
-        @php($hasSidebar = $mostRead->isNotEmpty())
+        @php($hasSidebar = $mostRead->isNotEmpty() || $topEvent !== null)
         <div class="mt-10 grid gap-12 lg:grid-cols-12 lg:gap-10">
             <div @class(['min-w-0 space-y-12', 'lg:col-span-8' => $hasSidebar, 'lg:col-span-12' => ! $hasSidebar])>
                 @if ($latest->isNotEmpty())
@@ -79,7 +79,7 @@
 
             @if ($hasSidebar)
                 <aside class="lg:col-span-4" aria-label="{{ __('layout.tabs_label') }}">
-                    @include('site.partials.home-sidebar', ['mostRead' => $mostRead, 'latest' => $sidebarLatest])
+                    @include('site.partials.home-sidebar', ['mostRead' => $mostRead, 'latest' => $sidebarLatest, 'topEvent' => $topEvent])
                 </aside>
             @endif
         </div>

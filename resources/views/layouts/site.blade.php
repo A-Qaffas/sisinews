@@ -65,5 +65,8 @@
     </main>
 
     <x-site.footer :locale="$locale" :minimal="$minimal" :credits="$mastheadCredits" />
+
+    {{-- Last in <body> so it can stick to the bottom of the window (see the component). --}}
+    <x-site.breaking-bar :locale="$locale" :minimal="$minimal" />
 </body>
 </html>

@@ -28,6 +28,8 @@ trait MakesStories
             'day' => $day ?? now()->toDateString(),
             'views' => $views,
         ]);
+        // ViewCounter keeps the running total in step with the daily rows; so does this helper.
+        DB::table('article_translations')->where('id', $translation->id)->increment('view_count', $views);
     }
 
     /** Every public cache lifetime to zero so one test never sees another request's cached lists. */

@@ -5,13 +5,14 @@ namespace App\View\Components\Site;
 use App\Enums\Locale;
 use App\Services\LiveBroadcasts;
 use App\Services\SiteNavigation;
+use App\Support\SocialProfiles;
 use Illuminate\Contracts\View\View;
 use Illuminate\View\Component;
 
 class Header extends Component
 {
     /**
-     * @param  bool  $minimal  error pages: no navigation, search or ticker, so rendering needs no database
+     * @param  bool  $minimal  error pages: no navigation, search or social icons, so rendering needs no database
      * @param  string|null  $alternateUrl  the same page in the other language, when the page knows it
      * @param  list<array{role: string, name: string}>  $credits  masthead credits (App\Support\Masthead::credits())
      */
@@ -42,6 +43,12 @@ class Header extends Component
     public function onLive(): bool
     {
         return request()->routeIs('live');
+    }
+
+    /** @return list<array{network: string, label: string, url: string}> the site's own social pages, for the top bar */
+    public function social(): array
+    {
+        return $this->minimal ? [] : SocialProfiles::profiles();
     }
 
     public function today(): string

@@ -58,10 +58,12 @@ class Article extends Model
         return $this->translations->firstWhere('locale', $locale);
     }
 
-    /** Breaking now = flagged and (no expiry or expiry still in the future). */
+    /**
+     * Breaking now = flagged and its end time still ahead. The flag always runs out: the panel makes the editor pick a
+     * duration (owner, 2026-12-02), so a flag without an end time (set before that rule) shows nothing.
+     */
     public function isBreakingNow(): bool
     {
-        return $this->is_breaking
-            && ($this->breaking_until === null || $this->breaking_until->isFuture());
+        return $this->is_breaking && $this->breaking_until?->isFuture() === true;
     }
 }

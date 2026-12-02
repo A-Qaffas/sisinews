@@ -7,6 +7,7 @@ use App\Enums\Locale;
 use App\Enums\Permission;
 use App\Enums\TranslationStatus;
 use App\Filament\Resources\Articles\Support\ArticleAccess;
+use App\Filament\Resources\Articles\Support\BreakingDuration;
 use App\Filament\Support\StatusPresenter;
 use App\Filament\Support\Taxonomy\TagWriter;
 use App\Filament\Support\TaxonomyLabels;
@@ -281,14 +282,47 @@ class ArticleForm
                 ->label(__('Featured on the front page')),
             Toggle::make('is_breaking')
                 ->label(__('Breaking news'))
+                ->helperText(__('Shows the headline in the red bar at the bottom of every page, then it goes by itself.'))
                 ->live(),
+            // How long the bar shows; ArticleWriter turns the choice into breaking_until (owner, 2026-12-02).
+            Select::make('breaking_for')
+                ->label(__('Show in the breaking bar for'))
+                ->options(fn (?Article $record): array => self::breakingDurations($record))
+                ->default(fn (?Article $record): string => $record?->isBreakingNow() ? BreakingDuration::KEEP : (string) BreakingDuration::DEFAULT_MINUTES)
+                ->afterStateHydrated(fn (Select $component, ?Article $record) => $component->state(
+                    $record?->isBreakingNow() ? BreakingDuration::KEEP : (string) BreakingDuration::DEFAULT_MINUTES,
+                ))
+                ->selectablePlaceholder(false)
+                ->required(fn (Get $get): bool => (bool) $get('is_breaking'))
+                ->live()
+                ->visible(fn (Get $get): bool => (bool) $get('is_breaking')),
             DateTimePicker::make('breaking_until')
                 ->label(__('Breaking until'))
-                ->helperText(__('Cairo time. Leave empty to keep it breaking until someone clears the flag.'))
+                ->helperText(__('Cairo time.'))
                 ->timezone(StatusPresenter::TIMEZONE)
                 ->seconds(false)
-                ->visible(fn (Get $get): bool => (bool) $get('is_breaking')),
+                ->required()
+                ->after('now')
+                ->visible(fn (Get $get): bool => (bool) $get('is_breaking') && $get('breaking_for') === BreakingDuration::CUSTOM),
         ])->disabled(fn (?Article $record): bool => ! ArticleAccess::canEditShell(self::user(), $record));
+    }
+
+    /** @return array<string, string> the durations an editor picks from; "keep" only while the story is already in the bar */
+    private static function breakingDurations(?Article $record): array
+    {
+        $options = [];
+
+        if ($record?->isBreakingNow()) {
+            $options[BreakingDuration::KEEP] = __('Keep the current end (:time)', [
+                'time' => $record->breaking_until->copy()->timezone(StatusPresenter::TIMEZONE)->locale(app()->getLocale())->translatedFormat('j M, H:i'),
+            ]);
+        }
+
+        foreach (BreakingDuration::MINUTES as $minutes) {
+            $options[(string) $minutes] = BreakingDuration::label($minutes);
+        }
+
+        return $options + [BreakingDuration::CUSTOM => __('Until a time I choose')];
     }
 
     private static function imageSection(): Section

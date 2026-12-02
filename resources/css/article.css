@@ -484,12 +484,20 @@
     list-style: none;
 }
 
-.sn-tags li {
+.sn-tags a {
+    display: block;
     padding: 0.2rem 0.75rem;
     background: var(--color-cream-deep, #ede5d4);
     color: var(--color-ink-soft, #34444f);
     font-size: 0.85rem;
     font-weight: 600;
+    text-decoration: none;
+}
+
+.sn-tags a:hover,
+.sn-tags a:focus-visible {
+    background: var(--color-crimson, #9b2c2c);
+    color: #fff;
 }
 
 .sn-alt {
@@ -548,6 +556,14 @@
 
 .sn-page-title {
     font-size: clamp(1.5rem, 1.2rem + 1.6vw, 2.1rem);
+}
+
+/* "All stories on" above a tag page's title. */
+.sn-page-kicker {
+    margin: 0 0 0.25rem;
+    color: var(--color-crimson, #9b2c2c);
+    font-size: 0.9rem;
+    font-weight: 700;
 }
 
 .sn-lead {
@@ -701,7 +717,7 @@
     /* Layout chrome and every interactive extra: a printout is the headline, byline and text. */
     .topbar,
     .nav-bar,
-    .ticker,
+    .breaking-bar,
     .site-footer,
     .skip-link,
     .sn-tools,

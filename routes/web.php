@@ -12,6 +12,7 @@ use App\Http\Controllers\Site\PageController;
 use App\Http\Controllers\Site\RootRedirectController;
 use App\Http\Controllers\Site\SearchController;
 use App\Http\Controllers\Site\SitemapController;
+use App\Http\Controllers\Site\TagController;
 use App\Http\Controllers\Site\WriterController;
 use App\Models\Page;
 use Illuminate\Support\Facades\Route;
@@ -44,6 +45,8 @@ Route::prefix('{locale}')
     ->group(function () {
         Route::get('/', HomeController::class)->name('home');
         Route::get('/category/{slug}', CategoryController::class)->name('category');
+        // Every story with one keyword (tag), newest first: the home page's "top event" banner leads here.
+        Route::get('/tag/{slug}', TagController::class)->name('tag');
         // {idSlug} = "12-some-headline". The numeric id is the identity; the slug is cosmetic.
         Route::get('/news/{idSlug}', ArticleController::class)
             ->where('idSlug', '[0-9]+(?:-.*)?')

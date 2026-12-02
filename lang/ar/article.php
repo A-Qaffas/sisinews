@@ -4,6 +4,9 @@ return [
     'home' => 'الرئيسية',
     'breadcrumb' => 'مسار التنقل',
     'by' => 'بقلم',
+    // Read count beside a story (ViewCount::full). One form for every number, as Arabic news sites write it.
+    'views' => ':count مشاهدة',
+    'views_label' => 'عدد القراءات',
     'tools' => 'أدوات الخبر',
     'share' => 'شارك',
     'share_on' => 'شارك عبر :network',
@@ -48,6 +51,12 @@ return [
     'category' => [
         'description' => 'آخر أخبار وتقارير :name من :site.',
         'empty_title' => 'لا توجد أخبار في هذا القسم بعد',
+        'empty_text' => 'عد إلينا قريبًا، أو تصفح أحدث الأخبار من الصفحة الرئيسية.',
+    ],
+    'tag_page' => [
+        'kicker' => 'كل الأخبار عن',
+        'description' => 'كل أخبار :name على :site، الأحدث أولًا.',
+        'empty_title' => 'لا توجد أخبار بهذه الكلمة بعد',
         'empty_text' => 'عد إلينا قريبًا، أو تصفح أحدث الأخبار من الصفحة الرئيسية.',
     ],
     'search' => [

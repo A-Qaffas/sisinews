@@ -7,7 +7,13 @@
     <div class="topbar on-dark">
         <div class="container-site flex items-center justify-between gap-4 py-1.5">
             <time datetime="{{ now(config('site.timezone'))->toDateString() }}">{{ $today() }}</time>
-            <a class="lang-switch" href="{{ $switchUrl() }}" lang="{{ $other->value }}" hreflang="{{ $other->value }}">{{ $other->label() }}</a>
+            <div class="flex items-center gap-3 sm:gap-5">
+                @if ($socialProfiles = $social())
+                    {{-- The site's own pages, small enough not to crowd the date; phones get them in the footer only. --}}
+                    <x-site.social-icons :profiles="$socialProfiles" size="sm" class="hidden sm:flex" />
+                @endif
+                <a class="lang-switch" href="{{ $switchUrl() }}" lang="{{ $other->value }}" hreflang="{{ $other->value }}">{{ $other->label() }}</a>
+            </div>
         </div>
     </div>
 
@@ -87,7 +93,5 @@
                 </form>
             </div>
         </nav>
-
-        <x-site.ticker :locale="$locale" />
     @endunless
 </header>

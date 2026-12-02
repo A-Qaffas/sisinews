@@ -18,7 +18,7 @@ final class StoryQuery
     /** Everything a list needs, without the body (a long text column nobody reads on a home page). */
     public const COLUMNS = [
         'id', 'article_id', 'locale', 'title', 'slug', 'excerpt', 'hero_caption',
-        'meta_description', 'status', 'published_at', 'created_at', 'updated_at',
+        'meta_description', 'status', 'published_at', 'view_count', 'created_at', 'updated_at',
     ];
 
     public const RELATIONS = ['article.category.translations', 'article.author'];

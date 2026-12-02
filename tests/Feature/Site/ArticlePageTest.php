@@ -296,7 +296,7 @@ class ArticlePageTest extends TestCase
         }
     }
 
-    public function test_tags_are_plain_labels_not_links(): void
+    public function test_tags_link_to_their_page_in_the_story_language(): void
     {
         $article = Article::factory()->create();
         $tag = Tag::create();
@@ -306,9 +306,9 @@ class ArticlePageTest extends TestCase
         $en = $this->makeStory(Locale::En, article: $article);
         $ar = $this->makeStory(Locale::Ar, article: $article);
 
-        $this->get($en->url())->assertSee('<li>Economy</li>', false)->assertDontSee('اقتصاد');
-        $this->get($ar->url())->assertSee('<li>اقتصاد</li>', false);
-        $this->assertDoesNotMatchRegularExpression('#<a[^>]*>\s*Economy#', $this->get($en->url())->getContent());
+        // Tag pages exist since 2026-12-02 (the home page's top-event banner leads to one).
+        $this->get($en->url())->assertSee('<li><a href="'.route('tag', ['locale' => 'en', 'slug' => 'economy']).'" rel="tag">Economy</a></li>', false)->assertDontSee('اقتصاد');
+        $this->get($ar->url())->assertSee('<li><a href="'.route('tag', ['locale' => 'ar', 'slug' => 'اقتصاد']).'" rel="tag">اقتصاد</a></li>', false);
     }
 
     public function test_related_stories_are_the_newest_four_visible_ones_in_the_same_category_and_language(): void

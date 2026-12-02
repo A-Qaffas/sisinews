@@ -222,4 +222,19 @@ class ViewCounterTest extends TestCase
 
         $this->assertSame(1, $this->views($t));
     }
+
+    public function test_the_running_total_moves_with_the_daily_rows_and_leaves_updated_at_alone(): void
+    {
+        $t = $this->makeStory(Locale::En);
+        $updatedAt = $t->fresh()->updated_at->toDateTimeString();
+        $this->travel(5)->minutes();
+
+        $this->counter()->record($t, $this->request($this->newSession()));
+        $this->counter()->record($t, $this->request($this->newSession()));
+
+        $fresh = $t->fresh();
+        $this->assertSame(2, $fresh->view_count);
+        $this->assertSame($this->views($t), $fresh->view_count);
+        $this->assertSame($updatedAt, $fresh->updated_at->toDateTimeString());
+    }
 }

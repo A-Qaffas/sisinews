@@ -3,8 +3,10 @@
 namespace Tests\Feature\Admin;
 
 use App\Enums\TranslationStatus;
+use App\Filament\Widgets\MostReadStories;
 use App\Filament\Widgets\NewsroomStats;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 
 class DashboardTest extends AdminTestCase
@@ -75,5 +77,22 @@ class DashboardTest extends AdminTestCase
             ->get('/admin')
             ->assertOk()
             ->assertSeeLivewire(NewsroomStats::class);
+    }
+
+    public function test_the_dashboard_lists_the_most_read_stories_today_and_this_week(): void
+    {
+        $editor = User::factory()->editor()->create();
+        $today = $this->story($editor, TranslationStatus::Published, null)->translations->first();
+        $lastWeek = $this->story($editor, TranslationStatus::Published, null)->translations->first();
+        DB::table('article_daily_views')->insert([
+            ['article_translation_id' => $today->id, 'day' => now()->toDateString(), 'views' => 1500],
+            ['article_translation_id' => $lastWeek->id, 'day' => now()->subDays(3)->toDateString(), 'views' => 40],
+        ]);
+        $this->actingAs($editor);
+
+        Livewire::test(MostReadStories::class)
+            ->assertSeeInOrder(['Most read today', $today->title, '1.5K', 'Most read this week', $today->title, $lastWeek->title, '40']);
+
+        $this->get('/admin')->assertOk()->assertSeeLivewire(MostReadStories::class);
     }
 }

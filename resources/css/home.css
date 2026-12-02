@@ -71,10 +71,6 @@
     }
 }
 
-.ticker {
-    background: #fff;
-}
-
 /* ---------- Text on navy ---------- */
 
 .on-dark .story-meta {
@@ -593,4 +589,60 @@ html:lang(en) :is(.hero-strip, .section-cards) .story-title {
     padding: 1rem 1.1rem;
     border: 1px solid var(--color-line);
     background: #fff;
+}
+
+/* ---------- "Top event" banner under Most Read ---------- */
+
+.top-event {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    margin-block-start: 1rem;
+    padding: 1.1rem 1.2rem 1rem;
+    overflow: hidden;
+    background: var(--color-navy);
+    color: #fff;
+    text-decoration: none;
+    border-inline-start: 5px solid var(--color-crimson-bright);
+}
+
+.top-event__kicker {
+    align-self: flex-start;
+    padding: 0.05rem 0.55rem;
+    background: var(--color-crimson-bright);
+    font-size: 0.8rem;
+    font-weight: 800;
+}
+
+.top-event__title {
+    font-family: var(--font-headline);
+    font-size: 1.35rem;
+    font-weight: 800;
+    line-height: 1.35;
+}
+
+.top-event__more {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    color: #c9d6e3;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+html[dir='rtl'] .top-event__arrow {
+    transform: scaleX(-1);
+}
+
+.top-event:hover .top-event__title,
+.top-event:focus-visible .top-event__title {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.25em;
+}
+
+.top-event:hover .top-event__more,
+.top-event:focus-visible .top-event__more {
+    color: #fff;
 }

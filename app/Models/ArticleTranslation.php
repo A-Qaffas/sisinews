@@ -31,6 +31,7 @@ class ArticleTranslation extends Model
             'locale' => Locale::class,
             'status' => TranslationStatus::class,
             'published_at' => 'datetime',
+            'view_count' => 'integer',
         ];
     }
 

@@ -19,10 +19,10 @@ class Footer extends Component
         return $this->minimal ? [] : app(SiteNavigation::class)->categories($this->locale);
     }
 
-    /** @return array<string, string> label => url, blank or non-http(s) entries dropped */
+    /** @return list<array{network: string, label: string, url: string}> blank or non-http(s) entries dropped */
     public function social(): array
     {
-        return SocialProfiles::links();
+        return $this->minimal ? [] : SocialProfiles::profiles();
     }
 
     /** A form posted without a session would only ever fail its CSRF check (e.g. on a 404 for an unmatched URL). */

@@ -14,8 +14,11 @@
                     <time class="timeline-time" datetime="{{ $at->toIso8601String() }}">{{ $today ? $at->format('H:i') : $at->translatedFormat('j M') }}</time>
                 @endif
                 <div class="story">
-                    @if (filled($categoryName))
-                        <p class="story-meta"><span class="story-cat">{{ $categoryName }}</span></p>
+                    @if (filled($categoryName) || $story->view_count > 0)
+                        <p class="story-meta">
+                            @if (filled($categoryName))<span class="story-cat">{{ $categoryName }}</span>@endif
+                            <x-site.view-count :count="$story->view_count" :locale="$locale" />
+                        </p>
                     @endif
                     <h3 class="story-title text-lg"><a class="story-link" href="{{ $story->url() }}">{{ $story->title }}</a></h3>
                     @if (filled($story->excerpt))

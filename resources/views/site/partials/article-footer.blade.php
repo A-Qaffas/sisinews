@@ -1,10 +1,16 @@
-@php($tagNames = $article->tags->map(fn ($tag) => $tag->nameIn($locale))->filter()->unique()->values())
+@php
+    // Each tag links to its page in this language (App\Http\Controllers\Site\TagController); one without a name here is skipped.
+    $tagLinks = $article->tags
+        ->map(fn ($tag) => ['name' => $tag->nameIn($locale), 'url' => $tag->urlIn($locale)])
+        ->filter(fn (array $tag) => filled($tag['name']) && $tag['url'] !== null)
+        ->unique('name')
+        ->values();
+@endphp
 
-@if ($tagNames->isNotEmpty())
-    {{-- Tag pages are out of scope for v1, so tags are labels, not links. --}}
+@if ($tagLinks->isNotEmpty())
     <ul class="sn-tags" aria-label="{{ __('article.tags') }}">
-        @foreach ($tagNames as $name)
-            <li>{{ $name }}</li>
+        @foreach ($tagLinks as $tag)
+            <li><a href="{{ $tag['url'] }}" rel="tag">{{ $tag['name'] }}</a></li>
         @endforeach
     </ul>
 @endif

@@ -4,6 +4,8 @@ return [
     'home' => 'Home',
     'breadcrumb' => 'Breadcrumb',
     'by' => 'By',
+    'views' => ':count view|:count views',
+    'views_label' => 'Reads',
     'tools' => 'Article tools',
     'share' => 'Share',
     'share_on' => 'Share on :network',
@@ -48,6 +50,12 @@ return [
     'category' => [
         'description' => 'The latest :name news and reports from :site.',
         'empty_title' => 'No stories in this section yet',
+        'empty_text' => 'Please check back soon, or browse the latest news from the home page.',
+    ],
+    'tag_page' => [
+        'kicker' => 'All stories on',
+        'description' => 'Every :name story on :site, newest first.',
+        'empty_title' => 'No stories with this keyword yet',
         'empty_text' => 'Please check back soon, or browse the latest news from the home page.',
     ],
     'search' => [

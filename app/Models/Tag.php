@@ -26,4 +26,16 @@ class Tag extends Model
 
         return $t?->name ?? '';
     }
+
+    /**
+     * The tag's public page in $locale (/{locale}/tag/{slug}), by this language's slug or else the other's: the page
+     * finds a tag by either, and lists the stories in the reader's language. Reads the loaded `translations`.
+     */
+    public function urlIn(Locale $locale): ?string
+    {
+        $t = $this->translations->firstWhere('locale', $locale)
+            ?? $this->translations->firstWhere('locale', $locale->other());
+
+        return filled($t?->slug) ? route('tag', ['locale' => $locale->value, 'slug' => $t->slug]) : null;
+    }
 }

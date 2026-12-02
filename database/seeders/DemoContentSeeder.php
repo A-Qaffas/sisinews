@@ -173,7 +173,12 @@ class DemoContentSeeder extends Seeder
             'hero_image' => $heroPath,
             'is_featured' => $story['featured'] ?? false,
             'is_breaking' => isset($story['breaking']),
-            'breaking_until' => ($story['breaking'] ?? null) === 'expired' ? $when->copy()->addDay() : null,
+            // A breaking flag always runs out (the bar at the bottom of every page): the live one in two hours.
+            'breaking_until' => match ($story['breaking'] ?? null) {
+                null => null,
+                'expired' => $when->copy()->addDay(),
+                default => now()->addHours(2),
+            },
         ]);
         $article->forceFill(['created_at' => $written, 'updated_at' => $written])->save();
         $article->tags()->sync(array_map(fn (string $key) => $tags[$key], $story['tags']));

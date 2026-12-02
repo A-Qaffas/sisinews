@@ -1,9 +1,12 @@
 {{--
   Most Read / Latest. Without JavaScript both panels render stacked, each under its own visible
   heading; app.js reveals the tab list, hides the inactive panel and demotes the headings to
-  screen-reader-only text. Rendered only when there is a Most Read list.
+  screen-reader-only text. The home page passes $topEvent: the "top event" banner closes the column, under the list.
 --}}
-<div class="tabs-stack lg:sticky lg:top-6" data-tabs>
+@php($topEvent ??= null)
+<div class="lg:sticky lg:top-6">
+@if ($mostRead->isNotEmpty())
+<div class="tabs-stack" data-tabs>
     <div class="tab-list" role="tablist" aria-label="{{ __('layout.tabs_label') }}" hidden>
         <button type="button" class="tab" role="tab" id="tab-most-read" aria-controls="panel-most-read" aria-selected="true">{{ __('layout.most_read') }}</button>
         <button type="button" class="tab" role="tab" id="tab-latest" aria-controls="panel-latest" aria-selected="false">{{ __('layout.latest') }}</button>
@@ -28,4 +31,10 @@
             @endforeach
         </ul>
     </section>
+</div>
+@endif
+
+@if ($topEvent)
+    @include('site.partials.top-event', ['event' => $topEvent])
+@endif
 </div>

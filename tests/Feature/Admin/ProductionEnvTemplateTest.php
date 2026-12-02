@@ -63,7 +63,7 @@ class ProductionEnvTemplateTest extends TestCase
     {
         $env = $this->template();
 
-        foreach (['SITE_SOCIAL_FACEBOOK', 'SITE_SOCIAL_X', 'SITE_SOCIAL_INSTAGRAM', 'SITE_SOCIAL_YOUTUBE', 'SITE_CONTACT_EMAIL', 'SITE_CONTACT_PHONE'] as $key) {
+        foreach (['SITE_SOCIAL_FACEBOOK', 'SITE_SOCIAL_X', 'SITE_SOCIAL_INSTAGRAM', 'SITE_SOCIAL_YOUTUBE', 'SITE_SOCIAL_TELEGRAM', 'SITE_CONTACT_EMAIL', 'SITE_CONTACT_PHONE'] as $key) {
             $this->assertArrayHasKey($key, $env);
             $this->assertSame('', $env[$key], 'blank hides the link');
         }
