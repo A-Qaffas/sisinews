@@ -1,0 +1,194 @@
+/* ---------- Videos inside a story body (components/site/story-video.blade.php) ----------
+ * Same facade as the Live page's player: a poster and a play button until a reader presses play.
+ * Logical properties only, so the box reads the same way in Arabic (rtl) and English (ltr). */
+
+.story-video {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    margin-inline: 0;
+}
+
+.story-video__stage {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background: radial-gradient(ellipse at 50% 35%, #27465f 0%, var(--color-ink, #162938) 72%);
+    color: #fff;
+}
+
+/* Shorts, reels and TikTok are filmed upright: a narrower, taller box, centred in the column. */
+.story-video--portrait {
+    width: min(100%, 22rem);
+    margin-inline: auto;
+}
+
+.story-video--portrait .story-video__stage {
+    aspect-ratio: 9 / 16;
+}
+
+/* Instagram's own post card (name bar, picture, likes) is taller than the picture itself. */
+.story-video--instagram {
+    width: min(100%, 30rem);
+    margin-inline: auto;
+}
+
+.story-video--instagram .story-video__stage {
+    aspect-ratio: 4 / 5.6;
+}
+
+.story-video__poster {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.story-video__mark {
+    position: absolute;
+    inset-block-end: 0.75rem;
+    inset-inline-end: 0.75rem;
+    width: 2.75rem;
+    height: 2.75rem;
+}
+
+.story-video__provider {
+    position: absolute;
+    inset-block-start: 0.75rem;
+    inset-inline-start: 0.75rem;
+    padding: 0.1rem 0.65rem;
+    background: rgb(15 34 54 / 0.85);
+    color: #fff;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.7;
+}
+
+/* Needs JavaScript, so it only exists under html.js (set by the inline script in the layout). */
+.story-video__play {
+    position: relative;
+    display: none;
+    place-items: center;
+    width: 4.5rem;
+    height: 4.5rem;
+    padding: 0;
+    border: 3px solid var(--color-cream, #f7f2e9);
+    border-radius: 50%;
+    background: var(--color-crimson, #9b2c2c);
+    color: #fff;
+    cursor: pointer;
+}
+
+.js .story-video__play {
+    display: grid;
+}
+
+.story-video__play:hover {
+    background: var(--color-crimson-deep, #7a2020);
+}
+
+.story-video__play:focus-visible {
+    outline: 3px solid var(--color-cream, #f7f2e9);
+    outline-offset: 3px;
+}
+
+/* The triangle is a picture of "play", not a direction, so it is nudged in physical pixels. */
+.story-video__play svg {
+    transform: translateX(2px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .story-video__play {
+        transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    .story-video__play:hover {
+        transform: scale(1.06);
+    }
+}
+
+.story-video__frame {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+
+.sn-prose .story-video__caption {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    align-items: baseline;
+    margin: 0;
+}
+
+.story-video__note {
+    font-size: 0.9em;
+}
+
+.story-video.is-playing .story-video__note {
+    display: none;
+}
+
+/* Without JavaScript the link is the whole player, so it looks like the button it stands in for. */
+html:not(.js) .story-video__caption a {
+    padding: 0.4rem 1rem;
+    background: var(--color-crimson, #9b2c2c);
+    color: #fff;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+/* An X post: no player exists without X's script, so a link card. */
+.sn-prose .story-video__card {
+    display: flex;
+    gap: 0.9rem;
+    align-items: center;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--color-line, #d8cfbd);
+    border-inline-start: 4px solid var(--color-ink, #162938);
+    background: #fff;
+    color: var(--color-ink, #162938);
+    text-decoration: none;
+}
+
+.sn-prose .story-video__card:hover {
+    border-inline-start-color: var(--color-crimson, #9b2c2c);
+    color: var(--color-ink, #162938);
+}
+
+.story-video__card-mark {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    background: #000;
+    color: #fff;
+    font-weight: 700;
+}
+
+.story-video__card-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.story-video__card-text span {
+    overflow: hidden;
+    color: var(--color-muted, #55616c);
+    font-size: 0.85em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@media print {
+    .story-video__stage {
+        display: none;
+    }
+}

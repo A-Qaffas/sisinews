@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Enums\LiveProvider;
 use App\Support\CanonicalHost;
+use App\Support\Html\ReaderVideos;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Vite;
@@ -123,6 +124,11 @@ class SecurityHeaders
         // The route is resolved by the time the response comes back, so this is false for unrouted URLs and 404s.
         if ($request->routeIs('live')) {
             $directives['frame-src'] = LiveProvider::frameHosts();
+        }
+
+        // A story with videos in its body: only the player hosts of those videos (ArticleController lists them).
+        if ($request->routeIs('article') && ($storyFrames = (array) $request->attributes->get(ReaderVideos::FRAME_HOSTS)) !== []) {
+            $directives['frame-src'] = $storyFrames;
         }
 
         if ($dev = $this->viteDevServer()) {

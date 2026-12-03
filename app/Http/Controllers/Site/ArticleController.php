@@ -10,6 +10,8 @@ use App\Services\MostRead;
 use App\Services\StoryQuery;
 use App\Services\ViewCounter;
 use App\Support\ArticleSeo;
+use App\Support\Html\ReaderCaptions;
+use App\Support\Html\ReaderVideos;
 use App\Support\Media\HeroImages;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -66,7 +68,11 @@ class ArticleController extends Controller
             $this->views->record($translation, $request);
         }
 
+        // Videos in the body become click-to-play players; the page's CSP then allows exactly their player hosts.
+        $request->attributes->set(ReaderVideos::FRAME_HOSTS, ReaderVideos::frameHosts($translation->body));
+
         $response = response()->view('site.article', [
+            'body' => ReaderVideos::apply(ReaderCaptions::apply($translation->body), $translation->title),
             'mostRead' => $mostReadStories,
             'latest' => $latest,
             'translation' => $translation,

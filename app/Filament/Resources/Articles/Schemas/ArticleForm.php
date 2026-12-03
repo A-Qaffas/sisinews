@@ -11,6 +11,7 @@ use App\Filament\Resources\Articles\Support\BreakingDuration;
 use App\Filament\Support\StatusPresenter;
 use App\Filament\Support\StoryImages;
 use App\Filament\Support\Taxonomy\TagKeywords;
+use App\Filament\Support\VideoBlock;
 use App\Models\Article;
 use App\Models\User;
 use App\Support\Slugger;
@@ -158,13 +159,14 @@ class ArticleForm
                 ->rows(3)
                 ->maxLength(500)
                 ->extraInputAttributes($direction),
-            RichEditor::make('body')
+            // "Insert video": a pasted YouTube/Facebook/Instagram/TikTok/X/Vimeo link becomes a video card (VideoBlock).
+            VideoBlock::on(RichEditor::make('body'))
                 ->label(__('Story'))
                 ->toolbarButtons([
                     ['bold', 'italic', 'underline', 'link'],
                     ['h2', 'h3'],
                     ['blockquote', 'bulletList', 'orderedList', 'horizontalRule'],
-                    ['attachFiles', 'table'],
+                    ['attachFiles', 'insertVideo', 'table'],
                     ['undo', 'redo'],
                 ])
                 ->linkProtocols(['http', 'https', 'mailto'])

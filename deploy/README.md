@@ -184,3 +184,27 @@ hard links to the previous night, so a night costs only its new pictures (first 
 folder is still a complete copy. Restore: `cp -a ~/sisi.news-backups/pics-<TS>/public/. ~/sisi.news/storage/app/public/`.
 Retention reads the date in the name. The old `sisi-files-*.tgz` age out by 16 Dec. Removed the same day: the partial
 `.sisi-files-20261128-1741.tgz.tmp` (470 MB) and the duplicate 21 Nov 22:32/23:02 backups.
+
+## Videos inside stories (branch feat/story-video-embeds, not deployed yet)
+
+Journalists put a video anywhere in a story: **Insert video** (film icon, next to the picture button) in the story
+editor, paste the link, **Insert**. The editor shows a video card (YouTube picture or the service's name, the link,
+a note); the pencil on the card changes the link, the bin removes it, and the card can be dragged. A link the site
+cannot show is refused in the dialog, in the panel's language, with what to paste instead.
+
+- Links: YouTube (watch, youtu.be, Shorts, live, m.youtube), Facebook (page videos, watch?v=, reels; fb.watch and
+  facebook.com/share/v|r short links are followed once, at insert time, from the server), Instagram (posts, reels),
+  TikTok (@account/video/..., m.tiktok, vm./vt.tiktok and tiktok.com/t short links followed the same way), X/Twitter
+  status links, Vimeo (incl. unlisted vimeo.com/<id>/<hash>). Code: `App\Enums\VideoProvider` (parsing + fixed
+  templates), `App\Support\Video\*`, `App\Filament\Support\VideoBlock`, `App\Support\Html\ReaderVideos`.
+- Stored: the editor's own block placeholder (`<div data-type="customBlock" data-id="video" data-config="{url}">`),
+  rebuilt by `HtmlSanitizer` from provider + id. Raw iframes in staff HTML are still removed.
+- Story page: click-to-play box (16:9; 9:16 for Shorts, reels and TikTok; Instagram's own card), nothing is loaded from
+  the service before the reader presses play; YouTube shows its thumbnail as the poster (from i.ytimg.com, already
+  allowed by img-src). An X post is a link card: X has no player that works without its script, and no script is added.
+  CSP: only the story route, and only when its body has videos, gets `frame-src` with exactly the players it uses
+  (youtube-nocookie.com, player.vimeo.com, www.facebook.com, www.instagram.com, www.tiktok.com).
+- English edition: videos are sent to Gemini as tokens and put back unchanged (a video the model drops is appended).
+- **No migration.** Full release (PHP, Blade, lang and assets change). Then `php artisan cache:clear` is NOT needed
+  (config/purify.php is unchanged). Privacy page: like the Live section, the owner may want a line saying that stories
+  can contain videos from these services which load only after pressing play (not done here).

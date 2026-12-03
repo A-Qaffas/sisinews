@@ -207,7 +207,7 @@ final class ArticleWriter
     private function cleanBody(mixed $body): ?string
     {
         $html = is_string($body) ? $body : '';
-        $hasContent = trim(strip_tags($html)) !== '' || str_contains($html, '<img');
+        $hasContent = trim(strip_tags($html)) !== '' || str_contains($html, '<img') || str_contains($html, 'customBlock');
 
         return $hasContent ? HtmlSanitizer::clean($html) : null;
     }
