@@ -17,9 +17,9 @@ class StoryListTest extends AdminTestCase
 {
     private function views(Article $article, Locale $locale, int $views, string $day = '2026-11-30'): void
     {
-        DB::table('article_daily_views')->insert([
-            'article_translation_id' => $this->version($article, $locale)->getKey(), 'day' => $day, 'views' => $views,
-        ]);
+        $id = $this->version($article, $locale)->getKey();
+        DB::table('article_daily_views')->insert(['article_translation_id' => $id, 'day' => $day, 'views' => $views]);
+        DB::table('article_translations')->where('id', $id)->increment('view_count', $views);
     }
 
     /** Opens the row's quick edit, fills it and presses Save, as a reviewer does in the list. */
@@ -90,8 +90,20 @@ class StoryListTest extends AdminTestCase
             ->assertTableColumnStateSet('category', 'Economy', $article)
             ->assertTableColumnStateSet('author.name', 'Salma', $article)
             ->assertTableColumnStateSet('views_total', 132, $article)
+            ->assertTableColumnFormattedStateSet('views_total', '132', $article)
             ->assertTableColumnHasDescription('date', 'Published', $article)
             ->assertTableColumnExists('versions');
+    }
+
+    public function test_views_are_shown_compact_like_on_the_site(): void
+    {
+        $editor = User::factory()->editor()->create();
+        $article = $this->story($editor, TranslationStatus::Published, null);
+        $this->views($article, Locale::Ar, 1234);
+        $this->actingAs($editor);
+
+        Livewire::test(ListArticles::class)
+            ->assertTableColumnFormattedStateSet('views_total', '1.2K', $article);
     }
 
     public function test_a_story_never_published_is_dated_by_its_last_edit(): void

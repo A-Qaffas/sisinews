@@ -13,6 +13,7 @@ use App\Filament\Support\TaxonomyLabels;
 use App\Models\Article;
 use App\Models\User;
 use App\Support\Media\HeroImages;
+use App\Support\ViewCount;
 use Carbon\CarbonImmutable;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
@@ -72,9 +73,11 @@ class ArticlesTable
                     ->visible(fn (): bool => auth()->user()->hasPermission(Permission::EditAllStories))
                     ->visibleFrom('md'),
                 self::versionsColumn(),
+                // Same compact figure readers see ("1.2K" / "1.2 ألف"); the exact one on hover.
                 TextColumn::make('views_total')
                     ->label(__('Views'))
-                    ->numeric()
+                    ->formatStateUsing(fn ($state): string => ViewCount::compact((int) $state, self::panelLocale()))
+                    ->tooltip(fn (Article $record): string => ViewCount::full((int) $record->views_total, self::panelLocale()))
                     ->alignEnd()
                     ->sortable()
                     ->toggleable()
@@ -208,13 +211,17 @@ class ArticlesTable
             ));
     }
 
-    /** Reads summed over both languages and every day (article_daily_views, counted by App\Services\ViewCounter). */
+    /** Reads summed over both languages: each version keeps its running total in view_count (App\Services\ViewCounter). */
     private static function viewsTotal(): QueryBuilder
     {
-        return DB::table('article_daily_views')
-            ->join('article_translations', 'article_translations.id', '=', 'article_daily_views.article_translation_id')
+        return DB::table('article_translations')
             ->whereColumn('article_translations.article_id', 'articles.id')
-            ->selectRaw('COALESCE(SUM(article_daily_views.views), 0)');
+            ->selectRaw('COALESCE(SUM(article_translations.view_count), 0)');
+    }
+
+    private static function panelLocale(): Locale
+    {
+        return Locale::tryFrom(app()->getLocale()) ?? Locale::Ar;
     }
 
     /** When the story first went (or goes) live in either language; null while nothing is published. */
