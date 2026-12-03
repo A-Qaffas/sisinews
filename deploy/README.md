@@ -151,6 +151,20 @@ tarball also needs `masthead-20261130-065505-prev` re-applied by hand or the mas
 - Checked on live: `/ar`, `/en`, a story page, a tag page and `css/filament/filament/app.css` answer 200; read counts show;
   no breaking bar while nothing is flagged; both social icons show in the footer and the top bar of `/ar` and `/en`.
 
+## Story editor: tables, picture captions and crop, keywords, story list with in-row quick edit (2026-12-03)
+
+Full release `sisi-news-20261203-065958.tgz` (previous: `sisi-news-20261202-214556.tgz`, kept in `~/sisi.news-uploads/`).
+Backup `sisi-db-20261202-2203.sql.gz` (server time) taken just before; that run's pictures archive failed at `tar` (a file
+changed while it was read) and its partial `.tmp` was removed. The deploy does not touch `storage/`, and the 17:41
+pictures backup of the same day exists. An older partial `.sisi-files-20261128-1741.tgz.tmp` (470 MB) is still there.
+Before installing, the server's code matched commit 68ded73. No migration.
+- Tables survive the sanitizer; a picture's caption (its alt text) prints under it on the story page.
+- Pictures: crop with ratio presets, shrunk in the browser to 2400 px, up to 10 MB; HEIC accepted only from an iPhone itself.
+- Keywords: one type-ahead box plus suggestion chips. Story list: views (from `view_count`), filters, and a WordPress-like
+  quick edit that opens inside the row (reviewers only, moves through EditorialWorkflow).
+- Tables lost before this release cannot be restored (the old sanitizer removed them on save).
+- Checked on live: `/ar`, `/en`, a story page, `/admin/login` and `css/filament/filament/app.css` answer 200.
+
 ## Rollback
 
 - Code: re-run step 3 with the previous tarball from `~/sisi.news-uploads/`.
