@@ -1,0 +1,64 @@
+/*
+ * Ad slots (components/site/ad-slot.blade.php). Logical properties only, so Arabic and English share every rule.
+ * The space is reserved before the ad arrives, so nothing on the page jumps when it loads:
+ * - an AdSense unit gets a min-height per slot (Google's responsive units are about 250-280 px tall on phones);
+ * - a house banner's <img> carries its own width and height, so the browser knows its aspect ratio.
+ */
+.ad-slot {
+    margin-block: 2rem;
+    padding-block: 0.5rem 0.75rem;
+    border-block: 1px solid var(--color-line);
+    text-align: center;
+    clear: both;
+}
+
+.ad-slot__label {
+    margin: 0 0 0.5rem;
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+    color: var(--color-muted);
+    text-align: start;
+}
+
+.ad-slot__label:lang(en) {
+    text-transform: uppercase;
+}
+
+.ad-slot__box {
+    min-height: 280px;
+    max-width: 100%;
+    overflow: hidden;
+}
+
+.ad-slot--sidebar .ad-slot__box {
+    min-height: 250px;
+}
+
+@media (min-width: 48rem) {
+    .ad-slot--home-middle .ad-slot__box,
+    .ad-slot--article-end .ad-slot__box {
+        min-height: 250px;
+    }
+}
+
+.ad-slot__house {
+    display: inline-block;
+    max-width: 100%;
+}
+
+.ad-slot__house img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin-inline: auto;
+}
+
+/* Google found no ad for this unit: hide the whole slot (label included) instead of leaving an empty box. */
+.ad-slot:has(ins.adsbygoogle[data-ad-status='unfilled']) {
+    display: none;
+}
+
+/* Inside a story the slot follows the text column's rhythm. */
+.sn-prose > .ad-slot {
+    margin-block: 2rem;
+}

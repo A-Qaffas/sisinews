@@ -14,6 +14,10 @@
     @section('alternate_url', $alternateUrl)
 @endif
 
+@if ($stories->isNotEmpty())
+    @section('ads', 'on')
+@endif
+
 @section('content')
     <div class="sn-page">
         <p class="text-sm text-muted">{{ __('article.writer.label') }}</p>

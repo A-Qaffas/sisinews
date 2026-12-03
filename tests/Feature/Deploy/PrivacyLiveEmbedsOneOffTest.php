@@ -27,14 +27,18 @@ class PrivacyLiveEmbedsOneOffTest extends TestCase
             define('SISI_ONE_OFF_LIBRARY_ONLY', true);
         }
         require_once dirname(__DIR__, 3).'/deploy/one-off/2026-10-13-privacy-live-embeds.php';
+        require_once dirname(__DIR__, 3).'/deploy/one-off/2026-12-03-adsense-pages.php';
     }
 
-    /** @return string the privacy body in pages.json */
+    /**
+     * @return string the privacy body in pages.json as it was after this update and before the later AdSense update
+     *                (deploy/one-off/2026-12-03-adsense-pages.php, tested in AdsensePagesOneOffTest)
+     */
     private function seeded(string $locale): string
     {
         $data = json_decode((string) file_get_contents(database_path('pages/pages.json')), true, flags: JSON_THROW_ON_ERROR);
 
-        return collect($data['pages'])->firstWhere('slug', 'privacy')[$locale]['body'];
+        return sisi_adsense_pages_undo(collect($data['pages'])->firstWhere('slug', 'privacy')[$locale]['body'], 'privacy', $locale);
     }
 
     /** The body as it was before this update: no section, the old bullet. */

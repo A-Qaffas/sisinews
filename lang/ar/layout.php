@@ -31,6 +31,8 @@ return [
         'play' => 'تشغيل التبديل التلقائي',
     ],
     'section_all' => 'كل أخبار القسم',
+    // The label above every ad slot (AdSense or the site's own banner), so an ad never passes for news.
+    'advertisement' => 'إعلان',
     'tabs_label' => 'الأكثر قراءة وآخر الأخبار',
     'empty' => [
         'title' => 'قصصنا الأولى في الطريق',

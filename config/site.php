@@ -62,6 +62,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Google AdSense
+    |--------------------------------------------------------------------------
+    | The publisher id (pub-…). It was hard-coded in the layout and public/ads.txt
+    | when AdSense was added on 2026-11-16; that id stays the default so a deploy
+    | changes nothing. An admin's value in Site settings wins over this one; an
+    | empty ADSENSE_PUBLISHER_ID= turns AdSense off (no loader, /ads.txt 404).
+    | App\Support\Ads holds the rules.
+    */
+    'adsense' => [
+        'publisher_id' => env('ADSENSE_PUBLISHER_ID', 'pub-6879600053373131'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Public cache lifetimes (seconds)
     |--------------------------------------------------------------------------
     | Short on purpose: readers see a new story within a minute, while the

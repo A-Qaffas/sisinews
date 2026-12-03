@@ -37,4 +37,7 @@
 @if ($topEvent)
     @include('site.partials.top-event', ['event' => $topEvent])
 @endif
+
+{{-- Home page and story page; renders nothing while the slot is off (Site settings). --}}
+<x-site.ad-slot name="sidebar" />
 </div>

@@ -25,6 +25,11 @@
     <script type="application/ld+json">{!! json_encode(\App\Support\SiteSeo::homeJsonLd($locale), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
 @endpush
 
+{{-- Ads (App\Support\Ads) only once the home page has stories; the "first stories on the way" page gets none. --}}
+@if ($lead !== null)
+    @section('ads', 'on')
+@endif
+
 @section('content')
     <h1 class="sr-only">{{ $siteName }} | {{ $tagline }}</h1>
 
@@ -71,6 +76,9 @@
                 @if ($latest->isNotEmpty())
                     @include('site.partials.home-latest', ['stories' => $latest])
                 @endif
+
+                {{-- Between the latest news and the sections; renders nothing while the slot is off (Site settings). --}}
+                <x-site.ad-slot name="home_middle" />
 
                 @foreach ($blocks as $block)
                     @include('site.partials.category-block', ['block' => $block, 'id' => 'category-'.$loop->iteration])
