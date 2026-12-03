@@ -13,7 +13,7 @@ This is the operational truth for the GoDaddy cPanel account `wxr46gn9f7ld@92.20
 | `~/sisi.news/storage/app/force-https` | flag file: while it exists `public/.htaccess` redirects http to https and `www` to the bare domain |
 | `~/sisi.news-uploads/` | the last three release tarballs (rollback) |
 | `~/sisi.news-private/db.env` | the database password generated ON the server |
-| `~/sisi.news-backups/` | nightly backup (`backup.sh`, cron 17:41 server time = 03:41 Cairo), 14-day retention, `backup.log` |
+| `~/sisi.news-backups/` | nightly backup (`deploy/backup.sh`, cron 17:41 server time = 03:41 Cairo), 14-day retention, `backup.log`: `sisi-db-<TS>.sql.gz` + `pics-<TS>/public/` (hard-linked daily copies of `storage/app/public`) |
 | database `sisinews_prod`, user `sisinews_app` | privileges on that one database only |
 
 ## The scripts (run from Git Bash in the project folder)
@@ -173,3 +173,14 @@ Before installing, the server's code matched commit 68ded73. No migration.
   (a file that was new in that update stays behind, unused, unless deleted by hand).
 - https: delete `storage/app/force-https`, set `APP_FORCE_HTTPS=false` and `SESSION_SECURE_COOKIE=false` in `.env`, `php artisan config:cache`.
 - Data: restore from `~/sisi.news-backups/sisi-db-*.sql.gz` and `sisi-files-*.tgz`.
+
+## Picture backup: hard-linked daily folders (2026-12-03)
+
+The nightly pictures backup was a full `tar` of `storage/app/public` every night (580 MB a night and growing, 14 kept:
+~7 GB of the account's 50 GB quota) and failed whenever a picture was uploaded during the run (`tar: file changed as we
+read it`, 28 Nov and 2 Dec). `deploy/backup.sh` (installed as `~/sisi.news-backups/backup.sh`; previous version kept as
+`backup.sh.before-20261203`) now copies the pictures with `rsync --link-dest` into `pics-<TS>/`: unchanged files are
+hard links to the previous night, so a night costs only its new pictures (first run 576 MB, second 0.7 MB) and every
+folder is still a complete copy. Restore: `cp -a ~/sisi.news-backups/pics-<TS>/public/. ~/sisi.news/storage/app/public/`.
+Retention reads the date in the name. The old `sisi-files-*.tgz` age out by 16 Dec. Removed the same day: the partial
+`.sisi-files-20261128-1741.tgz.tmp` (470 MB) and the duplicate 21 Nov 22:32/23:02 backups.
