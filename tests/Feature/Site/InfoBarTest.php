@@ -231,6 +231,7 @@ class InfoBarTest extends TestCase
         $stored = json_decode($this->settings()->get(InfoBar::GOLD_AUTO), true);
         $this->assertEquals([21 => 5815, 24 => 6645, 18 => 4985], array_intersect_key($stored, array_flip([21, 24, 18])));
         $this->assertArrayNotHasKey(14, $stored);
+        $this->assertEquals(46520, $stored['pound']);
 
         $bar = $this->topbar('/ar');
         $this->assertStringContainsString('ذهب عيار 21', $bar);
@@ -238,6 +239,9 @@ class InfoBarTest extends TestCase
         $this->assertStringContainsString('(13:00)', $bar, 'the fetch time');
         $this->assertStringContainsString('مصراوي', $bar);
         $this->assertStringContainsString('عيار 24: 6,645 ج.م', $bar);
+        $this->assertStringContainsString('الجنيه الذهب', $bar);
+        $this->assertStringContainsString('46,520 ج.م', $bar);
+        $this->assertLessThan(strpos($bar, 'ذهب عيار 21'), strpos($bar, '°'), 'the weather sits beside the date, before gold');
         $this->assertStringContainsString('Gold 21K', $this->topbar('/en'));
 
         // A day without a successful fetch and the automatic price goes.

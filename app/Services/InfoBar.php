@@ -212,7 +212,9 @@ final class InfoBar
      * Gold per gram, 21 carat first (always present), then 24 and 18 when known. The typed prices win while the
      * 21-carat one is fresh; otherwise the automatic reading (GOLD_AUTO), stamped with its fetch time.
      *
-     * @return array{prices: array<string, string>, manual: bool, updated: string}|null
+     * The gold pound (8 g of 21 carat) comes with the automatic reading only.
+     *
+     * @return array{prices: array<string, string>, pound: ?string, manual: bool, updated: string}|null
      */
     private function gold(CarbonImmutable $now, Locale $locale): ?array
     {
@@ -230,6 +232,7 @@ final class InfoBar
                 'at' => self::time($auto['fetched_at'] ?? null),
                 'oldest' => $now->subHours(self::GOLD_AUTO_MAX_AGE_HOURS),
                 'prices' => ['21' => $auto['21'] ?? null, '24' => $auto['24'] ?? null, '18' => $auto['18'] ?? null],
+                'pound' => $auto['pound'] ?? null,
             ],
         ];
 
@@ -245,7 +248,9 @@ final class InfoBar
                 }
             }
 
-            return ['prices' => $prices, 'manual' => $source['manual'], 'updated' => self::when($source['at'], $now, $locale)];
+            $pound = self::price($source['pound'] ?? null);
+
+            return ['prices' => $prices, 'pound' => $pound !== null ? self::money($pound) : null, 'manual' => $source['manual'], 'updated' => self::when($source['at'], $now, $locale)];
         }
 
         return null;

@@ -9,23 +9,31 @@
             @php
                 $info = $info();
             @endphp
-            {{-- Date, gold, dollar, weather (App\Services\InfoBar; the Hijri date and prayer times are on the home page). On a narrow screen the strip scrolls sideways inside itself. --}}
+            {{-- Date, weather (beside it, as Masrawy does), gold, gold pound, dollar (App\Services\InfoBar; the Hijri date and prayer times are on the home page). On a narrow screen the strip scrolls sideways inside itself. --}}
             <div @class(['infobar' => $info !== null, 'min-w-0'])>
                 <span @class(['infobar-item' => $info !== null])>
                     {{-- Phones with the info items: day and month only, so gold and the dollar fit beside it. --}}
                     <time datetime="{{ now(config('site.timezone'))->toDateString() }}">@if ($info)<span class="sm:hidden">{{ $today('j F') }}</span><span class="hidden sm:inline">{{ $today() }}</span>@else{{ $today() }}@endif</time>
                 </span>
+                @if ($info && ($weather = $info['weather']))
+                    <span class="infobar-item" title="{{ __('layout.info.weather.title', ['label' => $weather['label'], 'temp' => $weather['temp']]) }}">
+                        <x-site.weather-icon :name="$weather['icon']" />
+                        <span dir="ltr" aria-hidden="true">{{ $weather['temp'] }}°</span>
+                        <span class="sr-only">{{ __('layout.info.weather.title', ['label' => $weather['label'], 'temp' => $weather['temp']]) }}</span>
+                    </span>
+                @endif
                 @if ($info)
                     @if ($gold = $info['gold'])
                         @php
                             $goldTitle = __($gold['manual'] ? 'layout.info.gold.manual' : 'layout.info.gold.auto', [
                                 'time' => $gold['updated'],
-                                'prices' => collect($gold['prices'])->map(fn ($price, $karat) => __('layout.info.gold.karat', ['karat' => $karat, 'price' => $price]))->implode(' · '),
+                                'prices' => collect($gold['prices'])->map(fn ($price, $karat) => __('layout.info.gold.karat', ['karat' => $karat, 'price' => $price]))
+                                    ->when($gold['pound'], fn ($c, $pound) => $c->push(__('layout.info.gold.pound').': '.__('layout.info.gold.value', ['price' => $pound])))->implode(' · '),
                             ]);
                         @endphp
-                        {{-- Gold first and in gold: 21 carat everywhere, 24 and 18 beside it from xl up (all three in the tooltip). --}}
+                        {{-- Gold in gold: 21 carat everywhere, the gold pound from lg, 24 carat from xl, 18 from 2xl (all in the tooltip). --}}
                         @foreach ($gold['prices'] as $karat => $price)
-                            <span @class(['infobar-item infobar-gold', 'hidden xl:inline-flex' => ! $loop->first]) title="{{ $goldTitle }}">
+                            <span @class(['infobar-item infobar-gold', 'hidden xl:inline-flex' => (string) $karat === '24', 'hidden 2xl:inline-flex' => ! $loop->first && (string) $karat !== '24']) title="{{ $goldTitle }}">
                                 <span class="infobar-gold__label">{{ __($loop->first ? 'layout.info.gold.label' : 'layout.info.gold.short', ['karat' => $karat]) }}</span>
                                 <strong>{{ __('layout.info.gold.value', ['price' => $price]) }}</strong>
                                 @if ($loop->first)
@@ -33,20 +41,18 @@
                                 @endif
                             </span>
                         @endforeach
+                        @if ($gold['pound'])
+                            <span class="infobar-item infobar-gold hidden lg:inline-flex" title="{{ $goldTitle }}">
+                                <span class="infobar-gold__label">{{ __('layout.info.gold.pound') }}</span>
+                                <strong>{{ __('layout.info.gold.value', ['price' => $gold['pound']]) }}</strong>
+                            </span>
+                        @endif
                     @endif
 
                     @if ($usd = $info['usd'])
                         <span class="infobar-item" title="{{ $usd['manual'] ? __('layout.info.usd.manual', ['time' => $usd['updated']]) : __('layout.info.usd.auto', ['time' => $usd['updated']]) }}">
                             <span class="infobar-sub">{{ __('layout.info.usd.label') }}</span>
                             <span>{{ __('layout.info.usd.value', ['rate' => $usd['rate']]) }}</span>
-                        </span>
-                    @endif
-
-                    @if ($weather = $info['weather'])
-                        <span class="infobar-item" title="{{ __('layout.info.weather.title', ['label' => $weather['label'], 'temp' => $weather['temp']]) }}">
-                            <x-site.weather-icon :name="$weather['icon']" />
-                            <span dir="ltr" aria-hidden="true">{{ $weather['temp'] }}°</span>
-                            <span class="sr-only">{{ __('layout.info.weather.title', ['label' => $weather['label'], 'temp' => $weather['temp']]) }}</span>
                         </span>
                     @endif
                 @endif

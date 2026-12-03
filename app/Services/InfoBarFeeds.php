@@ -40,6 +40,11 @@ final class InfoBarFeeds
 
     public const GOLD_MAX = 50_000;
 
+    /** The gold pound (8 g of 21 carat) is about eight grams' worth; outside this range the reading is not trusted. */
+    public const GOLD_POUND_MIN = 8_000;
+
+    public const GOLD_POUND_MAX = 400_000;
+
     /** Cairo (Tahrir Square), 4 decimals as MET Norway asks. */
     public const LATITUDE = 30.0444;
 
@@ -116,9 +121,10 @@ final class InfoBarFeeds
 
     /**
      * The gold prices per gram in the page's JSON-LD: every UnitPriceSpecification whose name carries "عيار <n>"
-     * (or "<n>K") and whose currency is EGP; only 21, 24 and 18 carat are kept. Null without a sane 21-carat price.
+     * (or "<n>K") and whose currency is EGP; only 21, 24 and 18 carat are kept, plus the gold pound ("الجنيه الذهب")
+     * under the key "pound". Null without a sane 21-carat price.
      *
-     * @return array{21: float, 24?: float, 18?: float}|null
+     * @return array{21: float, 24?: float, 18?: float, pound?: float}|null
      */
     public static function readGold(string $html): ?array
     {
@@ -135,7 +141,11 @@ final class InfoBarFeeds
                 $name = strtr($node['name'], ['٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9']);
                 $price = $node['price'] ?? null;
 
-                if (preg_match('/(?:عيار\s*(\d{2})|\b(\d{2})\s*K\b)/u', $name, $m)
+                if (str_contains($name, 'الجنيه الذهب')
+                    && ($node['priceCurrency'] ?? null) === 'EGP'
+                    && is_numeric($price) && $price >= self::GOLD_POUND_MIN && $price <= self::GOLD_POUND_MAX) {
+                    $found['pound'] ??= round((float) $price, 2);
+                } elseif (preg_match('/(?:عيار\s*(\d{2})|\b(\d{2})\s*K\b)/u', $name, $m)
                     && ($node['priceCurrency'] ?? null) === 'EGP'
                     && is_numeric($price) && $price >= self::GOLD_MIN && $price <= self::GOLD_MAX) {
                     $found[$m[1] !== '' ? $m[1] : $m[2]] ??= round((float) $price, 2);
@@ -155,7 +165,7 @@ final class InfoBarFeeds
             return null;
         }
 
-        return array_intersect_key($found, array_flip(['21', '24', '18']));
+        return array_intersect_key($found, array_flip(['21', '24', '18', 'pound']));
     }
 
     /**

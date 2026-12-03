@@ -69,6 +69,7 @@ return [
             'short' => ':karatK',
             'value' => 'EGP :price',
             'karat' => ':karatK: EGP :price',
+            'pound' => 'Gold pound',
             'manual' => 'Gold per gram in Egyptian pounds, updated :time. :prices',
             'auto' => 'Gold per gram in Egyptian pounds (source: Masrawy), updated :time. :prices',
         ],
