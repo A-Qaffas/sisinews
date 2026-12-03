@@ -79,7 +79,7 @@ class ArticleController extends Controller
             'article' => $article,
             'category' => $article->category->translate($locale),
             'categoryName' => $article->category->nameIn($locale),
-            'hero' => $this->hero($article->hero_image),
+            'hero' => $this->hero($translation->heroImage()),
             'alternate' => $alternate,
             'related' => $related,
             'preview' => $preview,

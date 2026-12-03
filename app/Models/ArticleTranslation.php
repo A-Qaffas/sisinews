@@ -83,6 +83,29 @@ class ArticleTranslation extends Model
             && $this->published_at->lte(now());
     }
 
+    /**
+     * The hero picture (stored path) this version's readers see: the story page, every card, the share image, JSON-LD
+     * and the feed all read it here. English with an override set gets the override; everything else the shared hero.
+     * Needs `article` loaded (the listing queries eager-load it).
+     */
+    public function heroImage(): ?string
+    {
+        return $this->article?->heroImageFor($this->locale);
+    }
+
+    /**
+     * The caption printed under heroImage(). With the English override, the override's own caption (or none): the
+     * translated caption of the shared hero describes a different picture.
+     */
+    public function heroCaption(): ?string
+    {
+        if ($this->locale === Locale::En && $this->article?->hasEnglishHero()) {
+            return $this->article->hero_caption_en;
+        }
+
+        return $this->hero_caption;
+    }
+
     /** Canonical public URL: /{locale}/news/{article_id}-{slug}. The id decides; the slug is cosmetic. */
     public function url(): string
     {

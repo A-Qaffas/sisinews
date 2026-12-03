@@ -61,7 +61,7 @@ class FeedController extends Controller
                 'pubDate' => $t->published_at->toRssString(),
                 'category' => $this->xmlSafe($t->article->category->nameIn($locale)),
                 'description' => $this->xmlSafe(ArticleSeo::plain((string) ($t->excerpt ?: $t->meta_description))),
-                'enclosure' => $this->enclosure($t->article->hero_image),
+                'enclosure' => $this->enclosure($t->heroImage()),
             ])->all(),
         ];
     }

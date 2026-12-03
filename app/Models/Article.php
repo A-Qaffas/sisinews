@@ -16,8 +16,12 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /**
  * Language-neutral shell of a story: who wrote it, its section, hero image and
  * breaking/featured flags. The words live in ArticleTranslation.
+ *
+ * `hero_image_en` / `hero_caption_en`: an optional different hero picture (and its caption) for the English edition
+ * only. Blank = English shows `hero_image` like Arabic. Readers' pages never read either hero column directly: they
+ * go through heroImageFor() / ArticleTranslation::heroImage() and heroCaption().
  */
-#[Fillable(['category_id', 'author_id', 'hero_image', 'is_featured', 'is_breaking', 'breaking_until'])]
+#[Fillable(['category_id', 'author_id', 'hero_image', 'hero_image_en', 'hero_caption_en', 'is_featured', 'is_breaking', 'breaking_until'])]
 #[ObservedBy(ArticleObserver::class)]
 class Article extends Model
 {
@@ -50,6 +54,18 @@ class Article extends Model
     public function tags(): BelongsToMany
     {
         return $this->belongsToMany(Tag::class);
+    }
+
+    /** True when the English edition shows its own picture instead of the shared hero. */
+    public function hasEnglishHero(): bool
+    {
+        return filled($this->hero_image_en);
+    }
+
+    /** The stored hero path readers of $locale see: the English override when set (English only), else the shared hero. */
+    public function heroImageFor(Locale $locale): ?string
+    {
+        return $locale === Locale::En && $this->hasEnglishHero() ? $this->hero_image_en : $this->hero_image;
     }
 
     /** Reads the loaded relation (eager-load `translations` to avoid N+1). */

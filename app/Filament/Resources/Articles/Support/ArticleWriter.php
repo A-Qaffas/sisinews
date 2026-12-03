@@ -25,7 +25,7 @@ use Illuminate\Validation\ValidationException;
  */
 final class ArticleWriter
 {
-    private const SHELL = ['category_id', 'hero_image', 'is_featured', 'is_breaking', 'breaking_until'];
+    private const SHELL = ['category_id', 'hero_image', 'hero_image_en', 'hero_caption_en', 'is_featured', 'is_breaking', 'breaking_until'];
 
     /** @param  array<string, mixed>  $data */
     public function create(array $data, User $by): Article
@@ -128,6 +128,16 @@ final class ArticleWriter
     {
         $shell = Arr::only($data, self::SHELL);
 
+        // The English edition's own picture: its caption goes with it, so clearing the picture (English back on the
+        // shared hero) leaves no caption behind to resurface under the next picture chosen.
+        if (array_key_exists('hero_caption_en', $shell)) {
+            $shell['hero_caption_en'] = $this->nullIfBlank($shell['hero_caption_en']);
+        }
+        if (array_key_exists('hero_image_en', $shell) && blank($shell['hero_image_en'])) {
+            $shell['hero_image_en'] = null;
+            $shell['hero_caption_en'] = null;
+        }
+
         if (! array_key_exists('is_breaking', $shell)) {
             unset($shell['breaking_until']);
         } elseif (! $shell['is_breaking']) {
@@ -222,8 +232,10 @@ final class ArticleWriter
 
     private function processHeroImage(Article $article): void
     {
-        if (filled($article->hero_image) && ($article->wasRecentlyCreated || $article->wasChanged('hero_image'))) {
-            HeroImages::process($article->hero_image);
+        foreach (['hero_image', 'hero_image_en'] as $column) {
+            if (filled($article->{$column}) && ($article->wasRecentlyCreated || $article->wasChanged($column))) {
+                HeroImages::process($article->{$column});
+            }
         }
 
         // Every picture of the story joins the picture library, so it can be reused instead of uploaded again.

@@ -3,6 +3,7 @@
 namespace Tests\Unit\Media;
 
 use App\Models\Article;
+use App\Models\Media;
 use App\Support\Media\HeroImages;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
@@ -182,5 +183,60 @@ class ArticleHeroObserverTest extends TestCase
         $article->forceDelete();
 
         $this->assertSame(['keep.txt'], Storage::disk('public')->allFiles());
+    }
+
+    // --- the English edition's own picture (hero_image_en) ---------------------------------------------------
+
+    public function test_the_english_picture_gets_variants_and_replacing_it_removes_the_old_files(): void
+    {
+        $first = $this->upload('english-1');
+        $second = $this->upload('english-2');
+        $article = Article::factory()->create(['hero_image_en' => $first]);
+        $this->assertVariantsExist($first);
+
+        $article->update(['hero_image_en' => $second]);
+
+        $this->assertVariantsExist($second);
+        $this->assertNothingLeftOf($first);
+    }
+
+    public function test_clearing_the_english_picture_deletes_its_files_and_keeps_the_shared_hero(): void
+    {
+        $shared = $this->upload('shared');
+        $english = $this->upload('english');
+        $article = Article::factory()->create(['hero_image' => $shared, 'hero_image_en' => $english]);
+
+        $article->update(['hero_image_en' => null]);
+
+        $this->assertNothingLeftOf($english);
+        $this->assertVariantsExist($shared);
+    }
+
+    public function test_a_picture_still_used_in_the_other_column_or_in_the_library_is_kept(): void
+    {
+        $picture = $this->upload('both');
+        $article = Article::factory()->create(['hero_image' => $picture, 'hero_image_en' => $picture]);
+        $article->update(['hero_image_en' => null]);
+        Storage::disk('public')->assertExists($picture);
+
+        $other = Article::factory()->create(['hero_image_en' => $picture]);
+        $article->update(['hero_image' => null]);
+        Storage::disk('public')->assertExists($picture);
+
+        Media::factory()->create(['path' => $picture]);
+        $other->update(['hero_image_en' => null]);
+        Storage::disk('public')->assertExists($picture);
+    }
+
+    public function test_force_deleting_removes_the_english_picture_too(): void
+    {
+        $shared = $this->upload('shared');
+        $english = $this->upload('english');
+        $article = Article::factory()->create(['hero_image' => $shared, 'hero_image_en' => $english]);
+
+        $article->forceDelete();
+
+        $this->assertNothingLeftOf($shared);
+        $this->assertNothingLeftOf($english);
     }
 }

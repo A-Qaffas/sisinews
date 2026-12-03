@@ -16,6 +16,7 @@ use App\Filament\Support\VideoBlock;
 use App\Models\Article;
 use App\Models\User;
 use App\Support\Slugger;
+use Closure;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\RichEditor;
@@ -308,21 +309,47 @@ class ArticleForm
 
     private static function imageSection(): Section
     {
+        $canEdit = fn (?Article $record): bool => ArticleAccess::canEditShell(self::user(), $record);
+
         return Section::make(__('Hero image'))->schema([
-            StoryImages::configure(FileUpload::make('hero_image'), StoryImages::HERO_RATIOS)
+            self::heroUpload('hero_image', $canEdit)
                 ->label(__('Image'))
                 // "Choose from the library" beside the label (App\Filament\Support\MediaLibraryActions).
-                ->hintAction(MediaLibraryActions::heroAction(fn (?Article $record): bool => ArticleAccess::canEditShell(self::user(), $record)))
-                ->helperText(StoryImages::helperText().' '.__('The pencil crops it; the story page shows it at 16:9.'))
-                ->disk('public')
-                ->directory('articles')
-                ->visibility('public')
-                // A locked story shows its picture without the remove and pencil buttons, which would look usable.
-                ->imageEditor(fn (?Article $record): bool => ArticleAccess::canEditShell(self::user(), $record))
-                ->deletable(fn (?Article $record): bool => ArticleAccess::canEditShell(self::user(), $record))
-                // A picture chosen from the library is a path this story did not upload: allowed when it is in the library.
-                ->preventFilePathTampering(allowFilePathUsing: fn (string $file): bool => MediaLibraryActions::isLibraryPicture($file)),
-        ])->disabled(fn (?Article $record): bool => ! ArticleAccess::canEditShell(self::user(), $record));
+                ->hintAction(MediaLibraryActions::heroAction($canEdit))
+                ->helperText(StoryImages::helperText().' '.__('The pencil crops it; the story page shows it at 16:9.')),
+            // Optional: the English edition's own picture (Article::hero_image_en). Empty = English shows the one above.
+            // Same upload rules and the same lock as the hero; the automatic translation never touches it.
+            self::heroUpload('hero_image_en', $canEdit)
+                ->label(__('Different picture for the English version'))
+                ->hintAction(MediaLibraryActions::englishHeroAction($canEdit))
+                ->helperText(__('Optional. Leave it empty and the English site shows the picture above; the Arabic site always shows the picture above. Remove it to go back to the shared picture.'))
+                ->live(),
+            TextInput::make('hero_caption_en')
+                ->label(__('Caption of the English picture'))
+                ->helperText(__('In English. Printed under the English picture.'))
+                ->maxLength(255)
+                ->extraInputAttributes(['dir' => 'ltr', 'lang' => Locale::En->value])
+                ->visible(fn (Get $get): bool => filled($get('hero_image_en'))),
+        ])->disabled(fn (?Article $record): bool => ! $canEdit($record));
+    }
+
+    /**
+     * The hero upload rules (StoryImages: crop presets, 2400 px shrink, 10 MB, HEIC), stored in articles/ on the public
+     * disk; HeroImages makes the variants on save (ArticleWriter / ArticleObserver).
+     *
+     * @param  Closure(?Article): bool  $canEdit
+     */
+    private static function heroUpload(string $name, Closure $canEdit): FileUpload
+    {
+        return StoryImages::configure(FileUpload::make($name), StoryImages::HERO_RATIOS)
+            ->disk('public')
+            ->directory('articles')
+            ->visibility('public')
+            // A locked story shows its picture without the remove and pencil buttons, which would look usable.
+            ->imageEditor($canEdit)
+            ->deletable($canEdit)
+            // A picture chosen from the library is a path this story did not upload: allowed when it is in the library.
+            ->preventFilePathTampering(allowFilePathUsing: fn (string $file): bool => MediaLibraryActions::isLibraryPicture($file));
     }
 
     /**

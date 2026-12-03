@@ -61,7 +61,7 @@ final class ArticleSeo
         $article = $t->article;
         $canonical = $t->url();
         $description = self::description($t);
-        $image = url(HeroImages::url($article->hero_image, 'full') ?? self::fallbackImageUrl());
+        $image = url(HeroImages::url($t->heroImage(), 'full') ?? self::fallbackImageUrl());
         $published = $t->published_at;
         $modified = $t->updated_at->greaterThan($published) ? $t->updated_at : $published;
         $section = $article->category->nameIn($locale);

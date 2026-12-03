@@ -48,21 +48,7 @@ final class MediaLibraryActions
      */
     public static function heroAction(Closure $canEdit): Action
     {
-        return Action::make('chooseHeroFromLibrary')
-            ->label(__('Choose from the library'))
-            ->icon(Heroicon::OutlinedSquares2x2)
-            ->link()
-            ->modalHeading(__('Picture library'))
-            ->modalDescription(__('Search by caption or keyword, click a picture, then press "Use this picture".'))
-            ->modalWidth(Width::FourExtraLarge)
-            ->modalSubmitActionLabel(__('Use this picture'))
-            ->visible(fn (?Model $record): bool => self::canBrowse() && $canEdit($record))
-            ->schema([
-                MediaPicker::make('media_id')
-                    ->hiddenLabel()
-                    ->required()
-                    ->validationMessages(['required' => __('Click a picture first.')]),
-            ])
+        return self::pickerAction('chooseHeroFromLibrary', $canEdit)
             ->action(function (array $data, Get $get, Set $set, ?Model $record) use ($canEdit): void {
                 if (! self::canBrowse() || ! $canEdit($record)) {
                     return;
@@ -83,6 +69,50 @@ final class MediaLibraryActions
                     }
                 }
             });
+    }
+
+    /**
+     * The same picker for the English edition's own hero (Article::hero_image_en). Fills a blank English-picture
+     * caption with the library's English caption, never an existing one.
+     *
+     * @param  Closure(?Model): bool  $canEdit  the same rule that locks the hero field
+     */
+    public static function englishHeroAction(Closure $canEdit): Action
+    {
+        return self::pickerAction('chooseEnglishHeroFromLibrary', $canEdit)
+            ->action(function (array $data, Get $get, Set $set, ?Model $record) use ($canEdit): void {
+                if (! self::canBrowse() || ! $canEdit($record)) {
+                    return;
+                }
+
+                $media = Media::query()->shown()->findOrFail($data['media_id']);
+
+                $set('hero_image_en', [(string) Str::uuid() => $media->path]);
+
+                if (filled($media->alt_en) && blank($get('hero_caption_en'))) {
+                    $set('hero_caption_en', $media->alt_en);
+                }
+            });
+    }
+
+    /** @param  Closure(?Model): bool  $canEdit */
+    private static function pickerAction(string $name, Closure $canEdit): Action
+    {
+        return Action::make($name)
+            ->label(__('Choose from the library'))
+            ->icon(Heroicon::OutlinedSquares2x2)
+            ->link()
+            ->modalHeading(__('Picture library'))
+            ->modalDescription(__('Search by caption or keyword, click a picture, then press "Use this picture".'))
+            ->modalWidth(Width::FourExtraLarge)
+            ->modalSubmitActionLabel(__('Use this picture'))
+            ->visible(fn (?Model $record): bool => self::canBrowse() && $canEdit($record))
+            ->schema([
+                MediaPicker::make('media_id')
+                    ->hiddenLabel()
+                    ->required()
+                    ->validationMessages(['required' => __('Click a picture first.')]),
+            ]);
     }
 
     /** The toolbar button; the editor lists self::EDITOR_TOOL among its toolbarButtons. */

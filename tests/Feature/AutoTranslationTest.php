@@ -195,6 +195,46 @@ class AutoTranslationTest extends TestCase
         Http::assertSentCount(2);
     }
 
+    public function test_the_english_picture_set_before_the_english_row_exists_survives_translation_and_retranslation(): void
+    {
+        // Set while only the Arabic is written: it waits on the shell until the translator creates the English row.
+        $draft = $this->arabicDraft();
+        $draft->article->update(['hero_image' => 'articles/shared.jpg', 'hero_image_en' => 'articles/english.jpg', 'hero_caption_en' => 'Chosen by the desk']);
+        $this->assertNull($this->englishOf($draft));
+
+        $arabic = $this->workflow->publishNow($draft, $this->editor)->fresh();
+        $english = $this->englishOf($arabic);
+        $this->assertSame('articles/english.jpg', $english->heroImage());
+        $this->assertSame('Chosen by the desk', $english->heroCaption());
+
+        $this->answers[] = $this->english('Corrected Headline');
+        $arabic->update(['title' => 'عنوان مصحح للخبر']);
+
+        $english = $this->englishOf($arabic);
+        $this->assertSame('Corrected Headline', $english->title, 'translated again');
+        $this->assertTrue(EnglishEdition::isMachineMade($english), 'the picture is not part of the English text');
+        $article = $arabic->article->fresh();
+        $this->assertSame('articles/english.jpg', $article->hero_image_en);
+        $this->assertSame('Chosen by the desk', $article->hero_caption_en);
+        $this->assertSame('articles/shared.jpg', $arabic->fresh('article')->heroImage(), 'Arabic keeps the shared hero');
+    }
+
+    public function test_the_translation_never_sets_an_english_picture(): void
+    {
+        $this->answers[] = ['hero_caption' => 'A caption'] + $this->english();
+        $arabic = $this->arabicDraft();
+        $arabic->update(['hero_caption' => 'تعليق']);
+        $arabic->article->update(['hero_image' => 'articles/shared.jpg']);
+
+        $english = $this->englishOf($this->workflow->publishNow($arabic, $this->editor));
+
+        $article = $arabic->article->fresh();
+        $this->assertNull($article->hero_image_en);
+        $this->assertNull($article->hero_caption_en);
+        $this->assertSame('articles/shared.jpg', $english->heroImage());
+        $this->assertSame($english->hero_caption, $english->heroCaption(), 'the translated caption of the shared hero');
+    }
+
     public function test_an_english_text_a_person_edited_is_never_overwritten(): void
     {
         $arabic = $this->publishedArabic();

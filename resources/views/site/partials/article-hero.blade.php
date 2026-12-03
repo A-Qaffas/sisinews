@@ -3,8 +3,8 @@
         {{-- alt="" on purpose: the headline right above and the caption right below already say what this is. --}}
         <img src="{{ $hero['src'] }}" srcset="{{ $hero['srcset'] }}" sizes="(min-width: 48rem) 48rem, 100vw"
              width="1280" height="720" alt="" fetchpriority="high" decoding="async">
-        @if (filled($translation->hero_caption))
-            <figcaption>{{ $translation->hero_caption }}</figcaption>
+        @if (filled($translation->heroCaption()))
+            <figcaption>{{ $translation->heroCaption() }}</figcaption>
         @endif
     </figure>
 @else

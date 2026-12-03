@@ -238,6 +238,24 @@ Code: `app/Support/Media/MediaLibrary.php`, `app/Filament/Support/MediaLibraryAc
   ordinary variant files, harmless to the old code. A permission override that ticked `media.manage` for someone is
   ignored by the old code.
 
+## Different picture for the English version (branch feat/english-hero, not deployed yet)
+
+Newsroom request: the English edition can show its own main picture. Story form > Hero image > **Different picture for
+the English version** (صورة مختلفة للنسخة الإنجليزية): same upload rules and "Choose from the library" as the hero, its own
+caption, same lock as the hero. Empty = English shows the shared hero exactly as before; Arabic never uses it.
+
+- Full release (PHP, Blade, `lang/`, a migration). Migration `2026_12_04_100000_add_english_hero_to_articles` adds two
+  nullable columns to `articles` (`hero_image_en`, `hero_caption_en`). Additive, no backfill, nothing to run after it.
+- Stored on the shell, not on `article_translations`: journalists set it while writing the Arabic, before the
+  automatic translation creates the English row, and the translator never writes the shell (re-translation cannot set
+  or clear it). Read only through `ArticleTranslation::heroImage()` / `heroCaption()` (story page, all cards, og/twitter
+  image, JSON-LD, RSS enclosure). Variants, library registration and file clean-up as for the hero (`ArticleObserver`).
+- In the seconds between the code sync and `migrate`, story saves in the panel can fail (unknown column); public pages
+  only read a missing attribute as empty, so they keep showing the shared hero.
+- Rollback: re-install the previous tarball; the columns can stay (ignored by the old code) or go with
+  `php artisan migrate:rollback --step=1` BEFORE re-installing. English pictures uploaded meanwhile stay on disk and in
+  the picture library.
+
 ## Rollback
 
 - Code: re-run step 3 with the previous tarball from `~/sisi.news-uploads/`.

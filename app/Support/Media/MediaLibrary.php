@@ -121,8 +121,8 @@ final class MediaLibrary
     }
 
     /**
-     * Registers the hero image and every picture in the text of $article. Never throws: a story save must not fail
-     * because of the library.
+     * Registers the hero image (and the English edition's own hero, when set) and every picture in the text of
+     * $article. Never throws: a story save must not fail because of the library.
      *
      * @return array<string, string> path => added|updated|unchanged|skipped
      */
@@ -153,6 +153,15 @@ final class MediaLibrary
             }
             // Hero images already get every size from ArticleObserver; no thumbnail work here.
             $results[$article->hero_image] = self::register($article->hero_image, $captions, $keywords, $uploader, $dryRun, thumbnail: false);
+        }
+
+        // The English edition's own hero: its caption is English; the Arabic side gets the Arabic headline.
+        if (filled($article->hero_image_en)) {
+            $captions = [
+                Locale::Ar->value => $article->translation(Locale::Ar)?->title,
+                Locale::En->value => $article->hero_caption_en ?: $article->translation(Locale::En)?->title,
+            ];
+            $results[$article->hero_image_en] ??= self::register($article->hero_image_en, $captions, $keywords, $uploader, $dryRun, thumbnail: false);
         }
 
         // Body pictures: the caption comes from the version the picture is in; the other language from the same

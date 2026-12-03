@@ -48,7 +48,7 @@ class ArticleCard extends Component
     /** One lookup per size per card: the media layer checks the disk for each variant. */
     private function url(string $size): ?string
     {
-        return $this->urls[$size] ??= HeroImages::url($this->article()->hero_image, $size);
+        return $this->urls[$size] ??= HeroImages::url($this->translation->heroImage(), $size);
     }
 
     /** False when there is no hero image or the stored path is not one the media layer will serve. */
