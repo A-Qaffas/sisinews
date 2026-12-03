@@ -28,7 +28,7 @@ enum Role: string
                 Permission::WriteStories, Permission::WriteInAllSections, Permission::EditAllStories,
                 Permission::PublishStories, Permission::DeleteStories, Permission::ManageSections,
                 Permission::ManageTags, Permission::ManagePages, Permission::ManageBroadcasts,
-                Permission::ViewSubscribers,
+                Permission::ViewSubscribers, Permission::ManageMedia,
             ],
             self::Admin => Permission::cases(),
         };

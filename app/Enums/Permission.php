@@ -18,6 +18,7 @@ enum Permission: string
     case PublishStories = 'stories.publish';
     case DeleteStories = 'stories.delete';
     case PurgeStories = 'stories.purge';
+    case ManageMedia = 'media.manage';
     case ManageSections = 'sections.manage';
     case ManageTags = 'tags.manage';
     case ManagePages = 'pages.manage';
@@ -35,7 +36,7 @@ enum Permission: string
     {
         return match ($this) {
             self::WriteStories, self::WriteInAllSections, self::EditAllStories, self::PublishStories,
-            self::DeleteStories, self::PurgeStories => 'stories',
+            self::DeleteStories, self::PurgeStories, self::ManageMedia => 'stories',
             self::ManageSections, self::ManageTags => 'taxonomy',
             self::ManagePages, self::DeletePages, self::ManageBroadcasts, self::ViewSubscribers,
             self::DeleteSubscribers => 'site',
@@ -62,6 +63,7 @@ enum Permission: string
             self::PublishStories => __('Approve and publish stories'),
             self::DeleteStories => __('Delete stories'),
             self::PurgeStories => __('Restore or permanently delete removed stories'),
+            self::ManageMedia => __('Edit and hide any picture in the picture library'),
             self::ManageSections => __('Create and edit sections'),
             self::ManageTags => __('Manage tags'),
             self::ManagePages => __('Edit the site’s pages'),
@@ -79,6 +81,7 @@ enum Permission: string
         return match ($this) {
             self::WriteInAllSections => __('Without it, only in the sections ticked below.'),
             self::PublishStories => __('Also schedule, request changes, unpublish and archive.'),
+            self::ManageMedia => __('Everyone who writes can search the library and reuse its pictures, and fix the captions of pictures they uploaded.'),
             self::DeletePages => __('The five core pages can never be deleted.'),
             self::ManageTeam => __('Create accounts, change roles and permissions. Give it only to people you trust with everything.'),
             default => null,

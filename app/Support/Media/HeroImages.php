@@ -35,11 +35,15 @@ final class HeroImages
 
     private const TYPES = [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP];
 
-    /** Generate the size variants for an already-stored image. Idempotent; logs instead of throwing. */
-    public static function process(string $storedPath): void
+    /**
+     * Generate the size variants for an already-stored image. Idempotent; logs instead of throwing.
+     *
+     * @param  ?list<string>  $sizes  only these (the picture library needs just the thumb of a picture in a story's text)
+     */
+    public static function process(string $storedPath, ?array $sizes = null): void
     {
         try {
-            self::generate($storedPath);
+            self::generate($storedPath, $sizes);
         } catch (Throwable $e) {
             self::warn('hero image processing failed', $storedPath, $e->getMessage());
         }
@@ -111,7 +115,8 @@ final class HeroImages
         return $path;
     }
 
-    private static function generate(string $storedPath): void
+    /** @param  ?list<string>  $sizes */
+    private static function generate(string $storedPath, ?array $sizes = null): void
     {
         $path = self::safePath($storedPath);
         if ($path === null) {
@@ -128,6 +133,9 @@ final class HeroImages
         }
 
         $widths = self::staleWidths($disk, $path);
+        if ($sizes !== null) {
+            $widths = array_intersect_key($widths, array_flip($sizes));
+        }
         if ($widths === []) {
             return;
         }

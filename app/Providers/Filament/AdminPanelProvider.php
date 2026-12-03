@@ -8,6 +8,7 @@ use App\Filament\Pages\Auth\Login;
 use App\Filament\Support\AdminNavigationGroup;
 use App\Filament\Support\InitialsAvatarProvider;
 use App\Filament\Support\StatusPresenter;
+use App\Http\Controllers\Admin\MediaSearchController;
 use Filament\Actions\Action;
 use Filament\Forms\View\FormsIconAlias;
 use Filament\Http\Middleware\Authenticate;
@@ -27,6 +28,7 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 /**
@@ -129,6 +131,12 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::AUTH_LOGIN_FORM_AFTER, fn (): string => view('filament.hooks.login-language')->render())
             ->authMiddleware([
                 Authenticate::class,
-            ]);
+            ])
+            // One page of picture-library thumbnails for the "choose from the library" grid (MediaPicker).
+            ->authenticatedRoutes(function (): void {
+                Route::get('picture-search', MediaSearchController::class)
+                    ->middleware('throttle:120,1')
+                    ->name('picture-search');
+            });
     }
 }

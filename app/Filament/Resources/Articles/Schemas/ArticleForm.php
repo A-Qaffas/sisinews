@@ -8,6 +8,7 @@ use App\Enums\Permission;
 use App\Enums\TranslationStatus;
 use App\Filament\Resources\Articles\Support\ArticleAccess;
 use App\Filament\Resources\Articles\Support\BreakingDuration;
+use App\Filament\Support\MediaLibraryActions;
 use App\Filament\Support\StatusPresenter;
 use App\Filament\Support\StoryImages;
 use App\Filament\Support\Taxonomy\TagKeywords;
@@ -166,7 +167,7 @@ class ArticleForm
                     ['bold', 'italic', 'underline', 'link'],
                     ['h2', 'h3'],
                     ['blockquote', 'bulletList', 'orderedList', 'horizontalRule'],
-                    ['attachFiles', 'insertVideo', 'table'],
+                    ['attachFiles', MediaLibraryActions::EDITOR_TOOL, 'insertVideo', 'table'],
                     ['undo', 'redo'],
                 ])
                 ->linkProtocols(['http', 'https', 'mailto'])
@@ -181,6 +182,9 @@ class ArticleForm
                 ->fileAttachmentsMaxSize(StoryImages::MAX_KB)
                 // Same button, our dialog: shrink and crop the picture, and a caption field that says it is printed.
                 ->registerActions([StoryImages::editorAction()])
+                // Picture library: reuse a picture already on the site (App\Filament\Support\MediaLibraryActions).
+                ->tools([MediaLibraryActions::editorTool()])
+                ->registerActions([MediaLibraryActions::editorAction()])
                 ->minHeight('20rem')
                 ->extraInputAttributes($direction),
             TextInput::make('hero_caption')
@@ -307,6 +311,8 @@ class ArticleForm
         return Section::make(__('Hero image'))->schema([
             StoryImages::configure(FileUpload::make('hero_image'), StoryImages::HERO_RATIOS)
                 ->label(__('Image'))
+                // "Choose from the library" beside the label (App\Filament\Support\MediaLibraryActions).
+                ->hintAction(MediaLibraryActions::heroAction(fn (?Article $record): bool => ArticleAccess::canEditShell(self::user(), $record)))
                 ->helperText(StoryImages::helperText().' '.__('The pencil crops it; the story page shows it at 16:9.'))
                 ->disk('public')
                 ->directory('articles')
@@ -314,7 +320,8 @@ class ArticleForm
                 // A locked story shows its picture without the remove and pencil buttons, which would look usable.
                 ->imageEditor(fn (?Article $record): bool => ArticleAccess::canEditShell(self::user(), $record))
                 ->deletable(fn (?Article $record): bool => ArticleAccess::canEditShell(self::user(), $record))
-                ->preventFilePathTampering(),
+                // A picture chosen from the library is a path this story did not upload: allowed when it is in the library.
+                ->preventFilePathTampering(allowFilePathUsing: fn (string $file): bool => MediaLibraryActions::isLibraryPicture($file)),
         ])->disabled(fn (?Article $record): bool => ! ArticleAccess::canEditShell(self::user(), $record));
     }
 

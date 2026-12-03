@@ -11,6 +11,7 @@ use App\Models\Tag;
 use App\Models\User;
 use App\Support\HtmlSanitizer;
 use App\Support\Media\HeroImages;
+use App\Support\Media\MediaLibrary;
 use App\Support\Slugger;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -224,5 +225,8 @@ final class ArticleWriter
         if (filled($article->hero_image) && ($article->wasRecentlyCreated || $article->wasChanged('hero_image'))) {
             HeroImages::process($article->hero_image);
         }
+
+        // Every picture of the story joins the picture library, so it can be reused instead of uploaded again.
+        MediaLibrary::registerArticle($article->load(['translations', 'tags.translations']), auth()->user());
     }
 }
