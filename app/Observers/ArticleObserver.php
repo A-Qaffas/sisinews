@@ -3,6 +3,7 @@
 namespace App\Observers;
 
 use App\Models\Article;
+use App\Models\Media;
 use App\Services\BreakingNews;
 use App\Support\Media\HeroImages;
 
@@ -55,10 +56,13 @@ class ArticleObserver
         $this->discard($article->hero_image);
     }
 
-    /** Deletes the files unless another article (even a soft-deleted one) still points at them. */
+    /**
+     * Deletes the files unless another article (even a soft-deleted one) still points at them, or the picture is in
+     * the library (App\Models\Media, hidden or not): a library picture may be in other stories' text or chosen again.
+     */
     private function discard(?string $path): void
     {
-        if (blank($path) || Article::withTrashed()->where('hero_image', $path)->exists()) {
+        if (blank($path) || Article::withTrashed()->where('hero_image', $path)->exists() || Media::query()->where('path', $path)->exists()) {
             return;
         }
 

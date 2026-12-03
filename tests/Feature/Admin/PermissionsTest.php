@@ -175,8 +175,8 @@ class PermissionsTest extends AdminTestCase
         $editor = User::factory()->editor()->create();
 
         Livewire::test(EditUser::class, ['record' => $editor->getRouteKey()])
-            ->assertFormSet(['permissions_stories' => ['stories.write', 'stories.all_sections', 'stories.edit_all', 'stories.publish', 'stories.delete']])
-            ->fillForm(['permissions_stories' => ['stories.write', 'stories.all_sections', 'stories.edit_all', 'stories.delete']])
+            ->assertFormSet(['permissions_stories' => ['stories.write', 'stories.all_sections', 'stories.edit_all', 'stories.publish', 'stories.delete', 'media.manage']])
+            ->fillForm(['permissions_stories' => ['stories.write', 'stories.all_sections', 'stories.edit_all', 'stories.delete', 'media.manage']])
             ->call('save')
             ->assertHasNoFormErrors();
 

@@ -165,6 +165,33 @@ Before installing, the server's code matched commit 68ded73. No migration.
 - Tables lost before this release cannot be restored (the old sanitizer removed them on save).
 - Checked on live: `/ar`, `/en`, a story page, `/admin/login` and `css/filament/filament/app.css` answer 200.
 
+## Picture library (branch feat/image-library, not deployed yet)
+
+Asked at the 2 Dec newsroom meeting: reuse pictures already on the site instead of uploading them again. Panel:
+Newsroom > **Picture library** (grid of thumbnails, search by caption/keyword, upload, edit caption, hide), and
+"Choose from the library" beside the hero image's label and as a toolbar button ("Picture from the library") in the story text.
+Code: `app/Support/Media/MediaLibrary.php`, `app/Filament/Support/MediaLibraryActions.php`, `app/Filament/Resources/Media/`.
+
+- Full release (PHP, a migration, `lang/`). Migration `2026_12_03_100000_create_media_table` creates `media` (path
+  unique, alt_ar/alt_en, keywords, width/height/size, uploaded_by, hidden_at). New permission `media.manage` (edit and
+  hide any picture): in the Editor-in-chief bundle, admins have every permission; journalists browse, reuse, upload and
+  caption their own uploads.
+- After `migrate`, fill the library from the stories and the `articles/` folder. Report first, then write; it only adds
+  rows and fills blank captions, never moves, renames or deletes a file, and is safe to run again:
+  `php artisan sisi:media-backfill --dry-run`, then
+  `php artisan sisi:media-backfill --max-thumbnails=300` (repeat until it reports no thumbnail missing). The thumbnail
+  is the 480 px WebP the hero images already have (`articles/variants/thumb/`); only pictures in story texts and stray
+  files need one made (~0.3 s each on this host). `--max-thumbnails=0` fills the rows only; a picture without a
+  thumbnail still shows, at full size, so the grid is slower until the thumbnails exist.
+- From then on every story save adds its pictures (ArticleWriter), so the backfill is a one-off.
+- Deleting: "Remove from library" only hides the row (`hidden_at`); the file and every story using it are untouched,
+  and `media.manage` can show it again (filter "Hidden pictures"). Nothing in the library deletes a file. A replaced
+  hero image that is in the library is no longer deleted (ArticleObserver), so it stays reusable.
+- Rollback: re-install the previous tarball; the `media` table can stay (unused), or drop it with
+  `php artisan migrate:rollback --step=1` BEFORE re-installing the old code. Thumbnails made by the backfill are
+  ordinary variant files, harmless to the old code. A permission override that ticked `media.manage` for someone is
+  ignored by the old code.
+
 ## Rollback
 
 - Code: re-run step 3 with the previous tarball from `~/sisi.news-uploads/`.
