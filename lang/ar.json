@@ -489,5 +489,16 @@
     "Banner picture": "صورة اللافتة",
     "JPEG, PNG, WebP or GIF, up to 2 MB. A wide picture suits the slots in the page; the sidebar suits about 600 x 500.": "بصيغة JPEG أو PNG أو WebP أو GIF، حتى 2 ميجابايت. تناسب الصورة العريضة المساحات داخل الصفحة، ويناسب العمود الجانبي مقاس 600 × 500 تقريبًا.",
     "Banner link": "رابط اللافتة",
-    "Banner text for screen readers": "نص اللافتة لقارئات الشاشة"
+    "Banner text for screen readers": "نص اللافتة لقارئات الشاشة",
+    "Top info bar": "الشريط العلوي",
+    "The thin bar above the logo: Hijri date, Cairo weather, prayer times, the dollar and the gold price. Weather and the dollar update by themselves; prayer times are calculated. Gold is typed here and disappears from the bar :days days after its last update.": "الشريط الرفيع فوق الشعار: التاريخ الهجري وطقس القاهرة ومواقيت الصلاة وسعر الدولار وسعر الذهب. يتحدث الطقس والدولار تلقائيًا، وتُحسب مواقيت الصلاة. سعر الذهب يُكتب هنا ويختفي من الشريط بعد :days أيام من آخر تحديث له.",
+    "Show weather, prayer times and prices in the top bar": "عرض الطقس ومواقيت الصلاة والأسعار في الشريط العلوي",
+    "Gold 21 carat, pounds per gram": "ذهب عيار 21، بالجنيه للجرام",
+    "Gold 24 carat, pounds per gram": "ذهب عيار 24، بالجنيه للجرام",
+    "Gold 18 carat, pounds per gram": "ذهب عيار 18، بالجنيه للجرام",
+    "Dollar rate typed by hand (pounds)": "سعر الدولار يدويًا (بالجنيه)",
+    "Leave empty to use the automatic rate. When filled, it replaces the automatic rate until you empty it.": "اتركه فارغًا لاستخدام السعر التلقائي. إذا كتبته يحل محل السعر التلقائي حتى تمسحه.",
+    "Last updated: :time (Cairo time)": "آخر تحديث: :time (بتوقيت القاهرة)",
+    "Not set yet.": "لم يُحدد بعد.",
+    "The time changes when a price changes.": "يتغير الوقت عندما يتغير السعر."
 }

@@ -3,6 +3,7 @@
 namespace App\View\Components\Site;
 
 use App\Enums\Locale;
+use App\Services\InfoBar;
 use App\Services\LiveBroadcasts;
 use App\Services\SiteNavigation;
 use App\Support\SocialProfiles;
@@ -51,9 +52,15 @@ class Header extends Component
         return $this->minimal ? [] : SocialProfiles::profiles();
     }
 
-    public function today(): string
+    /** The top bar's info items (weather, prayers, prices); null on error pages or when an admin switched them off. */
+    public function info(): ?array
     {
-        return now(config('site.timezone'))->locale($this->locale->value)->translatedFormat('l j F Y');
+        return $this->minimal ? null : app(InfoBar::class)->forLocale($this->locale);
+    }
+
+    public function today(string $format = 'l j F Y'): string
+    {
+        return now(config('site.timezone'))->locale($this->locale->value)->translatedFormat($format);
     }
 
     /** Same page in the other language when it exists, otherwise that language's home page. */

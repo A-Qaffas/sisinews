@@ -33,6 +33,42 @@ return [
     'section_all' => 'More in this section',
     // The label above every ad slot (AdSense or the site's own banner), so an ad never passes for news.
     'advertisement' => 'Advertisement',
+    // Top info bar above the masthead (App\Services\InfoBar).
+    'info' => [
+        'weather' => [
+            'title' => 'Cairo: :label, :temp°C',
+            'clear' => 'clear sky',
+            'clear-night' => 'clear sky',
+            'partly' => 'partly cloudy',
+            'partly-night' => 'partly cloudy',
+            'cloudy' => 'cloudy',
+            'fog' => 'fog',
+            'rain' => 'rain',
+            'snow' => 'snow',
+            'thunder' => 'thunderstorms',
+        ],
+        'prayers' => [
+            'next' => 'Next prayer',
+            'title' => 'Prayer times in Cairo today',
+            'method' => 'Calculated with the Egyptian General Authority of Survey method.',
+            'fajr' => 'Fajr',
+            'dhuhr' => 'Dhuhr',
+            'asr' => 'Asr',
+            'maghrib' => 'Maghrib',
+            'isha' => 'Isha',
+        ],
+        'usd' => [
+            'label' => 'USD',
+            'value' => 'EGP :rate',
+            'auto' => 'US dollar in Egyptian pounds, updated :time. Rates By Exchange Rate API',
+            'manual' => 'US dollar in Egyptian pounds, updated :time',
+        ],
+        'gold' => [
+            'label' => 'Gold 21K',
+            'value' => 'EGP :price',
+            'karat' => ':karatK: EGP :price',
+        ],
+    ],
     'tabs_label' => 'Most read and latest news',
     'empty' => [
         'title' => 'Our first stories are on the way',

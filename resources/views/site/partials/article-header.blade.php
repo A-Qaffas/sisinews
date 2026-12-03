@@ -21,6 +21,5 @@
                 <span>{{ $publishedAt->translatedFormat('l j F Y') }}</span><span>{{ $publishedAt->translatedFormat('g:i A') }}</span>
             </time>
         @endif
-        <x-site.view-count :count="$translation->view_count" :locale="$locale" />
     </p>
 </header>

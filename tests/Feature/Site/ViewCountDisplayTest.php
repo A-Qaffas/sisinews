@@ -11,7 +11,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Site\Services\MakesStories;
 use Tests\TestCase;
 
-/** Read counts beside every story (owner, 2026-12-02): cards, lists and the story page. */
+/** Read counts: compact formatting (staff panel) and, since 2026-12-03, never on a public page. */
 class ViewCountDisplayTest extends TestCase
 {
     use MakesStories, RefreshDatabase;
@@ -52,39 +52,37 @@ class ViewCountDisplayTest extends TestCase
         $this->assertSame('1,234 مشاهدة', ViewCount::full(1234, Locale::Ar));
     }
 
-    public function test_cards_on_the_home_page_show_the_eye_and_the_count(): void
+    /**
+     * Newsroom, 2026-12-03: readers no longer see read counts anywhere. The total is still kept (Most read, the
+     * staff story list and dashboard), it just never reaches a public page.
+     */
+    public function test_public_pages_never_show_read_counts(): void
     {
-        $read = $this->story(['title' => 'Widely read']);
-        $this->addViews($read, 1234);
-        $this->story(['title' => 'Brand new']);
+        $ar = $this->story(['title' => 'Widely read']);
+        $this->addViews($ar, 1234);
+        $en = $this->story(['title' => 'Counted story'], locale: Locale::En);
+        $this->addViews($en, 2500);
+        $slug = $ar->article->category->translate(Locale::Ar)->slug;
 
-        $html = $this->get('/ar')->assertOk()->getContent();
+        $pages = [
+            '/ar',
+            '/en',
+            $ar->url(),
+            $en->url(),
+            route('category', ['locale' => 'ar', 'slug' => $slug]),
+        ];
 
-        $this->assertStringContainsString('<span class="view-count" title="1,234 مشاهدة">', $html);
-        $this->assertStringContainsString('<span aria-hidden="true">1.2 ألف</span>', $html);
-        // A story nobody has read yet says nothing, rather than "0".
-        $this->assertStringNotContainsString('title="0 مشاهدة"', $html);
-    }
+        foreach ($pages as $url) {
+            $html = $this->get($url)->assertOk()->getContent();
 
-    public function test_the_story_page_shows_its_count_in_the_byline_row(): void
-    {
-        $story = $this->story(['title' => 'Counted story'], locale: Locale::En);
-        $this->addViews($story, 2500);
+            $this->assertStringNotContainsString('view-count', $html, $url);
+            foreach (['1,234', '1.2 ألف', '2,500', '2.5K', 'مشاهدة', ' views'] as $needle) {
+                $this->assertStringNotContainsString($needle, $html, "{$url} shows \"{$needle}\"");
+            }
+        }
 
-        $html = $this->get($story->url())->assertOk()->getContent();
-        preg_match('/<p class="sn-meta">(.*?)<\/p>/s', $html, $meta);
-
-        $this->assertStringContainsString('2.5K', $meta[1]);
-        $this->assertStringContainsString('2,500 views', $meta[1]);
-    }
-
-    public function test_section_and_writer_lists_show_counts_too(): void
-    {
-        $story = $this->story(['title' => 'Section story']);
-        $this->addViews($story, 40);
-        $slug = $story->article->category->translate(Locale::Ar)->slug;
-
-        $this->get(route('category', ['locale' => 'ar', 'slug' => $slug]))->assertOk()->assertSee('title="40 مشاهدة"', false);
+        // Still counted: the visit above added to the total.
+        $this->assertGreaterThan(1234, $ar->fresh()->view_count);
     }
 
     public function test_the_migration_backfills_the_total_from_the_daily_rows(): void

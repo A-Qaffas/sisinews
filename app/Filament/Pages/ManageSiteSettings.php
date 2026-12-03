@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Enums\Locale;
 use App\Filament\Support\AdminNavigationGroup;
 use App\Filament\Support\AdvertisingSettings;
+use App\Filament\Support\InfoBarSettings;
 use App\Filament\Support\TaxonomyLabels;
 use App\Models\SiteSetting;
 use App\Models\Tag;
@@ -33,8 +34,8 @@ use Illuminate\Support\Facades\Gate;
 use UnitEnum;
 
 /**
- * Site > Site settings: the masthead credits, the home page's top-event banner, the site's own social pages and
- * advertising (AdvertisingSettings).
+ * Site > Site settings: the masthead credits, the top info bar (InfoBarSettings), the home page's top-event banner,
+ * the site's own social pages and advertising (AdvertisingSettings).
  * Active administrators only
  * (SiteSettingPolicy): everyone else gets no menu item and a 403, on the first load and on every Livewire call.
  *
@@ -92,6 +93,7 @@ class ManageSiteSettings extends Page
                         self::nameInput('editor', Locale::Ar, __('Managing Editor (Arabic)')),
                         self::nameInput('editor', Locale::En, __('Managing Editor (English)')),
                     ]),
+                InfoBarSettings::section(app(SiteSettings::class)),
                 Section::make(__('Top event'))
                     ->description(__('A banner under the Most Read list on the home page. It leads to every story with the chosen tag, newest first, and hides itself in a language with no published story under that tag.'))
                     ->columns(['default' => 1, 'md' => 2])
@@ -185,6 +187,7 @@ class ManageSiteSettings extends Page
             $tag = filter_var($data[TopEvent::TAG] ?? null, FILTER_VALIDATE_INT);
             $put(TopEvent::TAG, $tag === false ? null : (string) $tag);
 
+            InfoBarSettings::save($data, $put, $settings);
             AdvertisingSettings::save($data, $put);
         });
 
@@ -202,6 +205,7 @@ class ManageSiteSettings extends Page
             ...collect([...Masthead::keys(), ...self::textKeys()])->mapWithKeys(fn (string $key): array => [$key => $settings->get($key)])->all(),
             TopEvent::ENABLED => $settings->get(TopEvent::ENABLED) === '1',
             TopEvent::TAG => $settings->get(TopEvent::TAG),
+            ...InfoBarSettings::fill($settings),
             ...AdvertisingSettings::fill($settings),
         ]);
     }

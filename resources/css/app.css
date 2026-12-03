@@ -151,6 +151,100 @@ html:lang(en) {
         text-decoration: underline;
     }
 
+    /*
+     * Top info bar items (App\Services\InfoBar): date, weather, next prayer, dollar, gold, one thin line. On a narrow
+     * screen the strip scrolls sideways inside itself (no visible scrollbar) while the language link stays put.
+     */
+    .infobar {
+        display: flex;
+        flex: 1 1 auto;
+        align-items: center;
+        gap: 0 0.8rem;
+        overflow-x: auto;
+        scrollbar-width: none;
+        white-space: nowrap;
+    }
+
+    .infobar::-webkit-scrollbar {
+        display: none;
+    }
+
+    .infobar-item {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        gap: 0.35rem;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .infobar > .infobar-item + .infobar-item {
+        padding-inline-start: 0.8rem;
+        border-inline-start: 1px solid rgb(247 242 233 / 0.25);
+    }
+
+    .infobar-sub {
+        opacity: 0.75;
+    }
+
+    .wx-icon {
+        flex: none;
+    }
+
+    .prayers > summary {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        cursor: pointer;
+        list-style: none;
+    }
+
+    .prayers > summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .prayers[open] > summary svg {
+        transform: rotate(180deg);
+    }
+
+    /* Hangs from the bar's row (positioned), not from the scrolling strip, so the strip cannot clip it. */
+    .prayers-panel {
+        position: absolute;
+        inset-block-start: 100%;
+        inset-inline-start: 1rem;
+        z-index: 50;
+        min-width: 14rem;
+        padding: 0.6rem 0.9rem 0.7rem;
+        border: 2px solid var(--color-ink);
+        background: var(--color-cream);
+        color: var(--color-ink);
+        white-space: normal;
+        box-shadow: 0 10px 24px rgb(22 41 56 / 0.18);
+    }
+
+    .prayers-title {
+        margin-block-end: 0.35rem;
+        font-weight: 700;
+    }
+
+    .prayers-panel li {
+        display: flex;
+        justify-content: space-between;
+        gap: 1.5rem;
+        padding-block: 0.2rem;
+        border-block-end: 1px solid var(--color-line);
+    }
+
+    .prayers-panel li.is-next {
+        color: var(--color-crimson);
+        font-weight: 700;
+    }
+
+    .prayers-note {
+        margin-block-start: 0.4rem;
+        color: var(--color-muted);
+        font-size: 0.75rem;
+    }
+
     /* The Arabic label on English pages must not pull the 40 KB Arabic font file in for one word. */
     .lang-switch {
         font-family: ui-sans-serif, system-ui, 'Segoe UI', Tahoma, sans-serif;
@@ -614,26 +708,6 @@ html:lang(en) {
         vertical-align: middle;
         border-radius: 50%;
         background: currentcolor;
-    }
-
-    /* Eye + read count beside a story's date; the eye stands in for the dot separator. */
-    .view-count {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.3rem;
-        white-space: nowrap;
-        font-variant-numeric: tabular-nums;
-    }
-
-    .story-meta > .view-count::before {
-        display: none;
-    }
-
-    .view-count .sn-icon {
-        width: 0.95em;
-        height: 0.95em;
-        flex: none;
-        opacity: 0.85;
     }
 
     .media {

@@ -5,9 +5,64 @@
 @endphp
 <header>
     <div class="topbar on-dark">
-        <div class="container-site flex items-center justify-between gap-4 py-1.5">
-            <time datetime="{{ now(config('site.timezone'))->toDateString() }}">{{ $today() }}</time>
-            <div class="flex items-center gap-3 sm:gap-5">
+        {{-- relative: the prayer-times panel hangs from this row, outside the info strip that may scroll sideways on phones. --}}
+        <div class="container-site relative flex items-center justify-between gap-4 py-1.5">
+            @php
+                $info = $info();
+            @endphp
+            <div @class(['infobar' => $info !== null, 'min-w-0'])>
+                <span @class(['infobar-item' => $info !== null])>
+                    {{-- Phones with the info items: day and month only, so the weather and the next prayer fit beside it. --}}
+                    <time datetime="{{ now(config('site.timezone'))->toDateString() }}">@if ($info)<span class="sm:hidden">{{ $today('j F') }}</span><span class="hidden sm:inline">{{ $today() }}</span>@else{{ $today() }}@endif</time>
+                    @if ($info['hijri'] ?? null)
+                        <span class="infobar-sub hidden lg:inline">{{ $info['hijri'] }}</span>
+                    @endif
+                </span>
+                @if ($info)
+                    @if ($weather = $info['weather'])
+                        <span class="infobar-item" title="{{ __('layout.info.weather.title', ['label' => $weather['label'], 'temp' => $weather['temp']]) }}">
+                            <x-site.weather-icon :name="$weather['icon']" />
+                            <span dir="ltr">{{ $weather['temp'] }}°</span>
+                            <span class="sr-only">{{ __('layout.info.weather.title', ['label' => $weather['label'], 'temp' => $weather['temp']]) }}</span>
+                        </span>
+                    @endif
+
+                    {{-- A <details> opens without JavaScript; nav-more.js only closes it on a click elsewhere or Escape. --}}
+                    <details class="infobar-item prayers" data-popover>
+                        <summary>
+                            <span class="infobar-sub hidden sm:inline">{{ __('layout.info.prayers.next') }}</span>
+                            <span class="sr-only sm:hidden">{{ __('layout.info.prayers.next') }}</span>
+                            <span>{{ $info['prayers']['next'] }}</span>
+                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+                        </summary>
+                        <div class="prayers-panel">
+                            <p class="prayers-title">{{ __('layout.info.prayers.title') }}</p>
+                            <ol>
+                                @foreach ($info['prayers']['list'] as $prayer)
+                                    <li @class(['is-next' => $prayer['next']])><span>{{ $prayer['label'] }}</span><time datetime="{{ $prayer['iso'] }}">{{ $prayer['time'] }}</time></li>
+                                @endforeach
+                            </ol>
+                            <p class="prayers-note">{{ __('layout.info.prayers.method') }}</p>
+                        </div>
+                    </details>
+
+                    @if ($usd = $info['usd'])
+                        <span class="infobar-item" title="{{ $usd['manual'] ? __('layout.info.usd.manual', ['time' => $usd['updated']]) : __('layout.info.usd.auto', ['time' => $usd['updated']]) }}">
+                            <span class="infobar-sub">{{ __('layout.info.usd.label') }}</span>
+                            <span>{{ __('layout.info.usd.value', ['rate' => $usd['rate']]) }}</span>
+                        </span>
+                    @endif
+
+                    @if ($gold = $info['gold'])
+                        <span class="infobar-item" @if ($gold['others'] !== []) title="{{ collect($gold['others'])->map(fn ($price, $karat) => __('layout.info.gold.karat', ['karat' => $karat, 'price' => $price]))->implode(' · ') }}" @endif>
+                            <span class="infobar-sub">{{ __('layout.info.gold.label') }}</span>
+                            <span>{{ __('layout.info.gold.value', ['price' => $gold['k21']]) }}</span>
+                            <span class="infobar-sub">({{ $gold['updated'] }})</span>
+                        </span>
+                    @endif
+                @endif
+            </div>
+            <div class="flex shrink-0 items-center gap-3 sm:gap-5">
                 @if ($socialProfiles = $social())
                     {{-- The site's own pages, small enough not to crowd the date; phones get them in the footer only. --}}
                     <x-site.social-icons :profiles="$socialProfiles" size="sm" class="hidden sm:flex" />

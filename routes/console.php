@@ -2,7 +2,18 @@
 
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+
+/*
+ * The scheduler needs ONE cron line on the server (deploy/README.md, "Top info bar"):
+ *   * * * * * cd /home/wxr46gn9f7ld/sisi.news && /usr/local/bin/php artisan schedule:run >> /dev/null 2>&1
+ * Off the full hour and half hour, where every other site's cron job runs.
+ */
+
+// Top info bar: Cairo weather twice an hour, the dollar every four hours (the source updates once a day).
+Schedule::command('sisi:info-bar --only=weather')->cron('7,37 * * * *')->withoutOverlapping(10);
+Schedule::command('sisi:info-bar --only=rate')->cron('13 */4 * * *')->withoutOverlapping(10);

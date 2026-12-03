@@ -33,6 +33,42 @@ return [
     'section_all' => 'كل أخبار القسم',
     // The label above every ad slot (AdSense or the site's own banner), so an ad never passes for news.
     'advertisement' => 'إعلان',
+    // الشريط العلوي فوق الترويسة (App\Services\InfoBar).
+    'info' => [
+        'weather' => [
+            'title' => 'القاهرة: :label، :temp درجة مئوية',
+            'clear' => 'صحو',
+            'clear-night' => 'صحو',
+            'partly' => 'غائم جزئيًا',
+            'partly-night' => 'غائم جزئيًا',
+            'cloudy' => 'غائم',
+            'fog' => 'شبورة',
+            'rain' => 'أمطار',
+            'snow' => 'ثلوج',
+            'thunder' => 'عواصف رعدية',
+        ],
+        'prayers' => [
+            'next' => 'الصلاة القادمة',
+            'title' => 'مواقيت الصلاة في القاهرة اليوم',
+            'method' => 'محسوبة بطريقة الهيئة المصرية العامة للمساحة.',
+            'fajr' => 'الفجر',
+            'dhuhr' => 'الظهر',
+            'asr' => 'العصر',
+            'maghrib' => 'المغرب',
+            'isha' => 'العشاء',
+        ],
+        'usd' => [
+            'label' => 'الدولار',
+            'value' => ':rate ج.م',
+            'auto' => 'سعر الدولار الأمريكي بالجنيه المصري، آخر تحديث :time. Rates By Exchange Rate API',
+            'manual' => 'سعر الدولار الأمريكي بالجنيه المصري، آخر تحديث :time',
+        ],
+        'gold' => [
+            'label' => 'ذهب عيار 21',
+            'value' => ':price ج.م',
+            'karat' => 'عيار :karat: :price ج.م',
+        ],
+    ],
     'tabs_label' => 'الأكثر قراءة وآخر الأخبار',
     'empty' => [
         'title' => 'قصصنا الأولى في الطريق',

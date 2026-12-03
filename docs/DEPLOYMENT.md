@@ -292,7 +292,7 @@ Schedule it (SSH `crontab -e`, or cPanel "Cron Jobs"; add to the existing list, 
 30 3 * * * /bin/bash $HOME/bin/sisi-backup.sh >> $HOME/backups/backup.log 2>&1
 ```
 
-The Laravel scheduler needs **no** cron entry: the app has no scheduled tasks, and the queue is `sync`.
+The Laravel scheduler needs ONE cron entry since the top info bar (2026-12-03; see `deploy/README.md`, "Top info bar"): it refreshes Cairo weather and the dollar rate. The queue is still `sync`.
 
 Backups on the same server do not survive losing the server. Copy them off it now and then: `scp wxr46gn9f7ld@92.205.88.46:backups/db-<stamp>.sql.gz .`
 

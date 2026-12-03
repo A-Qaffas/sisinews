@@ -43,8 +43,6 @@
             @if ($isoDate())
                 <time datetime="{{ $isoDate() }}">{{ $dateLabel() }}</time>
             @endif
-            {{-- Read count (owner, 2026-12-02: "beside every story"). --}}
-            <x-site.view-count :count="$translation->view_count" :locale="$translation->locale" />
         </div>
 
         <h3 class="story-title mt-1 {{ $titleClass }}">

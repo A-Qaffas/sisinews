@@ -256,6 +256,41 @@ caption, same lock as the hero. Empty = English shows the shared hero exactly as
   `php artisan migrate:rollback --step=1` BEFORE re-installing. English pictures uploaded meanwhile stay on disk and in
   the picture library.
 
+## Top info bar and hidden read counts (branch feature/top-bar, not deployed yet)
+
+Newsroom requests (as on masrawy.com / elbalad.news):
+- **Read counts are no longer shown to readers** (cards, latest-news timeline, story byline). `view_count` is still
+  counted; Most Read, the panel's story list (views column) and the dashboard's most-read widget are unchanged.
+- **Info items in the existing top bar** above the logo, beside the date: Hijri date (Umm al-Qura, from PHP's intl;
+  from `lg` up), Cairo weather (temperature + icon), the next prayer with today's five times in a dropdown, the dollar
+  in pounds, gold 21K with its update time. On phones: day and month, weather, next prayer; the rest scrolls sideways
+  inside the bar. Code: `App\Services\InfoBar` (what is printed), `App\Support\InfoBar\PrayerTimes` (computed here,
+  Egyptian General Authority of Survey: Fajr 19.5, Isha 17.5, Shafi'i Asr, Africa/Cairo incl. summer time),
+  `App\Services\InfoBarFeeds` + `php artisan sisi:info-bar` (the only code that calls outside sites).
+- Panel: Site > Site settings > **Top info bar** (admins): on/off (default on; off leaves the date and language link as
+  before), gold 21/24/18 per gram (21 is printed, 24/18 in its tooltip; the update time is stamped when a price changes;
+  hidden 3 days after), and a dollar rate typed by hand that wins over the automatic one until it is emptied.
+- Sources: weather from MET Norway (api.met.no, free also for commercial sites, User-Agent `sisi.news/1.0
+  (+https://sisi.news)`); dollar from open.er-api.com (no key; its terms require the "Rates By Exchange Rate API" link,
+  printed in the footer and the rate's tooltip while the automatic rate is shown). Open-Meteo is deliberately not used
+  (non-commercial free tier). Pages never fetch: values are stored as site settings `info_weather` / `info_usd_egp`
+  (JSON); a failed fetch logs a warning and keeps the last good value; weather older than 3 hours and a rate older
+  than 72 hours are hidden. Nothing loads from a third party in the browser; the CSP is unchanged.
+- **No migration.** Full release (PHP, Blade, `lang/`, CSS/JS, `routes/console.php`).
+
+**The server does not run the Laravel scheduler today** (its crontab has only the backup and `sisi:translate-english`
+lines). Without the line below, weather and the dollar never appear (prayer times, the date and gold still do).
+With the owner's go-ahead, append (do not replace) this line, the same way as the translation job:
+
+    * * * * * cd /home/wxr46gn9f7ld/sisi.news && /usr/local/bin/php artisan schedule:run >> /dev/null 2>&1
+
+It runs `sisi:info-bar --only=weather` at :07 and :37 and `sisi:info-bar --only=rate` at 13 minutes past every
+fourth hour (`php artisan schedule:list` shows them). After installing, fill the values right away:
+`php artisan sisi:info-bar` (prints "Weather: updated." / "Exchange rate: updated."; failures go to `storage/logs`).
+
+Rollback: re-install the previous tarball; the stored `info_*`, `gold_*`, `usd_egp_*` settings rows are ignored by the
+old code (and the cron line then only runs nothing).
+
 ## Rollback
 
 - Code: re-run step 3 with the previous tarball from `~/sisi.news-uploads/`.

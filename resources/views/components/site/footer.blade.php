@@ -95,6 +95,10 @@
             {{-- The imprint: who is responsible for the paper, then the copyright. --}}
             <x-site.masthead-credits :locale="$locale" :credits="$credits" variant="footer" />
             <p>{{ __('layout.footer.rights', ['year' => now(config('site.timezone'))->year, 'name' => $siteName]) }}</p>
+            {{-- ExchangeRate-API's terms ask for this link wherever its free rate is shown (the top bar's dollar). --}}
+            @if (! $minimal && ($usd = app(\App\Services\InfoBar::class)->forLocale($locale)['usd'] ?? null) && ! $usd['manual'])
+                <p class="w-full text-xs opacity-75"><a href="{{ \App\Services\InfoBar::ATTRIBUTION_URL }}" rel="nofollow noopener" lang="en" dir="ltr">Rates By Exchange Rate API</a></p>
+            @endif
         </div>
     </div>
 </footer>
