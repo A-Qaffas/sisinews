@@ -9,6 +9,7 @@ use App\Models\ArticleTranslation;
 use App\Models\Governorate;
 use App\Models\LiveStream;
 use App\Models\NewsletterSubscriber;
+use App\Models\User;
 use App\Providers\AppServiceProvider;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -454,5 +455,108 @@ class SecurityHeadersTest extends TestCase
 
         $this->get('/admin/login')->assertHeaderMissing('Content-Security-Policy');
         $this->get('/en/live')->assertOk()->assertHeader('Content-Security-Policy');
+    }
+
+    // --- Google AdSense (App\Support\Ads): only pages that print the loader get Google's strict-dynamic policy ------
+
+    private const PUBLISHER = 'pub-1234567890123456';
+
+    public function test_without_a_publisher_id_no_page_loads_adsense_and_the_policy_stays_strict(): void
+    {
+        $this->attachGlobally();
+        config(['site.adsense.publisher_id' => '']);
+        $translation = ArticleTranslation::factory()->published()->arabic()->create();
+
+        foreach (['/ar', $translation->url()] as $url) {
+            $response = $this->get($url)->assertOk();
+            $this->assertStringNotContainsString('googlesyndication', $response->getContent(), $url);
+            $this->assertStringNotContainsString('strict-dynamic', $response->headers->get('Content-Security-Policy'), $url);
+            $this->assertArrayNotHasKey('frame-src', $this->directives($response), $url);
+        }
+    }
+
+    public function test_a_page_with_the_adsense_loader_gets_googles_strict_policy_and_every_script_carries_the_nonce(): void
+    {
+        $this->attachGlobally();
+        config(['site.adsense.publisher_id' => self::PUBLISHER]);
+        $translation = ArticleTranslation::factory()->published()->arabic()->create();
+
+        // No English story: the empty English home page carries no ads at all.
+        $empty = $this->get('/en')->assertOk();
+        $this->assertStringNotContainsString('adsbygoogle', $empty->getContent());
+        $this->assertStringNotContainsString('strict-dynamic', $empty->headers->get('Content-Security-Policy'));
+
+        foreach (['/ar', $translation->url()] as $url) {
+            $response = $this->get($url)->assertOk();
+            $directives = $this->directives($response);
+            preg_match("/'nonce-([A-Za-z0-9]+)'/", $directives['script-src'], $nonce);
+            $html = $response->getContent();
+
+            $this->assertStringContainsString('<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-'.self::PUBLISHER.'" crossorigin="anonymous" nonce="'.$nonce[1].'"></script>', $html, $url);
+
+            $this->assertStringContainsString("'strict-dynamic'", $directives['script-src']);
+            $this->assertStringContainsString("'unsafe-eval'", $directives['script-src'], "Google's supported AdSense policy");
+            $this->assertStringNotContainsString("'unsafe-inline'", $directives['script-src'], 'inline code still needs the nonce or a listed hash');
+            $this->assertStringNotContainsString('http:', $directives['script-src']);
+            $this->assertSame(implode(' ', SecurityHeaders::ADSENSE_SOURCES['frame-src']), $directives['frame-src'], "{$url}: ad and consent frames only");
+            $this->assertSame(implode(' ', ["'self'", ...SecurityHeaders::ADSENSE_SOURCES['connect-src']]), $directives['connect-src']);
+            $this->assertSame("'self' 'unsafe-inline' https://fonts.googleapis.com", $directives['style-src'], 'no nonce, or it would switch unsafe-inline off');
+            $this->assertSame("'none'", $directives['object-src']);
+            $this->assertSame("'self'", $directives['base-uri']);
+            $this->assertSame("'self'", $directives['frame-ancestors']);
+
+            // With 'strict-dynamic' a browser ignores 'self' and host lists: every script of ours needs the nonce or a hash.
+            preg_match_all('#<script\b([^>]*)>(.*?)</script>#si', $html, $scripts, PREG_SET_ORDER);
+            foreach ($scripts as [, $attributes, $body]) {
+                if (preg_match('/type=["\']application\/(ld\+)?json["\']/i', $attributes)) {
+                    continue;
+                }
+                $hash = "'sha256-".base64_encode(hash('sha256', $body, true))."'";
+                $this->assertTrue(
+                    str_contains($attributes, 'nonce="'.$nonce[1].'"') || (! str_contains($attributes, 'src=') && str_contains($directives['script-src'], $hash)),
+                    "{$url}: a script without the nonce is blocked under strict-dynamic: <script{$attributes}>",
+                );
+            }
+        }
+    }
+
+    public function test_pages_without_content_or_marked_noindex_never_load_adsense_even_with_a_publisher_id(): void
+    {
+        $this->attachGlobally();
+        config(['site.adsense.publisher_id' => self::PUBLISHER]);
+        ArticleTranslation::factory()->published()->arabic()->create();
+        $subscriber = NewsletterSubscriber::create(['email' => 'a@example.com', 'locale' => 'ar']);
+
+        $urls = [
+            '/ar/search?q=news', '/ar/live', '/ar/news/99999-nothing', '/wp-login.php', '/ar/category/no-such-section',
+            route('newsletter.unsubscribe', $subscriber->unsubscribe_token), '/ar/page/no-such-page',
+        ];
+        foreach ($urls as $url) {
+            $response = $this->get($url);
+            $this->assertStringNotContainsString('adsbygoogle', (string) $response->getContent(), $url);
+            $this->assertStringNotContainsString('strict-dynamic', $response->headers->get('Content-Security-Policy'), $url);
+            $this->assertStringNotContainsString('google', $response->headers->get('Content-Security-Policy'), $url);
+        }
+    }
+
+    public function test_a_staff_preview_of_a_draft_carries_no_ads(): void
+    {
+        $this->attachGlobally();
+        config(['site.adsense.publisher_id' => self::PUBLISHER]);
+        $draft = ArticleTranslation::factory()->arabic()->create();
+        $this->actingAs(User::factory()->admin()->create());
+
+        $response = $this->get($draft->url())->assertOk();
+        $this->assertStringNotContainsString('adsbygoogle', $response->getContent());
+        $this->assertStringNotContainsString('strict-dynamic', $response->headers->get('Content-Security-Policy'));
+    }
+
+    public function test_the_live_page_keeps_its_own_frame_src_untouched_by_adsense(): void
+    {
+        $this->attachGlobally();
+        config(['site.adsense.publisher_id' => self::PUBLISHER]);
+        $this->aLiveBroadcast();
+
+        $this->assertSame(implode(' ', LiveProvider::frameHosts()), $this->directives($this->get('/en/live')->assertOk())['frame-src']);
     }
 }

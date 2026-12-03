@@ -22,7 +22,7 @@ This is the operational truth for the GoDaddy cPanel account `wxr46gn9f7ld@92.20
    and refuses to pack a release that contains secrets, dev packages or machine-local files.
 2. `scp` the tarball to `~/sisi.news-uploads/`, compare `sha256sum` both sides.
 3. `ssh host 'bash -s -- <tarball-name>' < deploy/remote-install.sh` unpacks, syncs (keeping `.env`, `storage/`, `public/storage`),
-   runs `migrate --force`, `db:seed --force` (the six sections, the five trust pages and Egypt's 27 governorates for the Live
+   runs `migrate --force`, `db:seed --force` (the six sections, the trust pages (five, plus Contact from the AdSense update) and Egypt's 27 governorates for the Live
    page; pages are created only when missing, sections only into an empty table, governorates are updated in place by slug),
    `storage:link`, `optimize`. Safe to run again for every update.
 4. First install only: `remote-first-env.sh https://sisi.news` (before the second run of step 3), then
@@ -164,6 +164,52 @@ Before installing, the server's code matched commit 68ded73. No migration.
   quick edit that opens inside the row (reviewers only, moves through EditorialWorkflow).
 - Tables lost before this release cannot be restored (the old sanitizer removed them on save).
 - Checked on live: `/ar`, `/en`, a story page, `/admin/login` and `css/filament/filament/app.css` answer 200.
+
+## AdSense readiness and ad slots (branch feat/adsense, NOT deployed yet)
+
+Why: since 2026-11-16 (patched on the server, recorded in commit 1d0364e) every page carried the AdSense loader for
+`ca-pub-6879600053373131` and `public/ads.txt` declared that id, but the live CSP (`script-src 'self'` + nonce) made
+browsers drop the loader, so no ad and no consent message could ever render; and the privacy and about pages said
+"no advertising". The local branch `fix/adsense-csp` (d34bf82, never deployed) tried a host allow-list on every page;
+Google supports only a nonce + `'strict-dynamic'` policy for AdSense (support.google.com/adsense/answer/16283098), so
+it was redone, not merged.
+
+What the release changes (full release, step 3: PHP, config, routes, views, `lang/`; **no migration**):
+- `App\Support\Ads`: publisher id from Site settings, else `ADSENSE_PUBLISHER_ID`, else the id above (config/site.php),
+  so the deploy keeps the same account. `ADSENSE_PUBLISHER_ID=` (empty) in `.env` switches AdSense off.
+- The loader is printed (with the CSP nonce) only on pages with content that opt in: the home page with stories, a
+  published story, a section with stories, a writer page. Never on search, tag, live, static, error, unsubscribe or
+  staff-preview pages. Only those responses get the AdSense policy (`SecurityHeaders::ADSENSE_SOURCES`):
+  `'strict-dynamic' 'unsafe-eval' https:` in script-src, Google's ad/consent frames in frame-src, its reporting hosts in
+  connect-src, and style-src `'unsafe-inline'` instead of the nonce. Every other page keeps the strict policy.
+- `/ads.txt` is now a route (`google.com, pub-…, DIRECT, f08c47fec0942fa0`; 404 without an id). The static
+  `public/ads.txt` is gone from the release, so the install's `rsync --delete` removes the server copy.
+- Ad slots, all OFF by default (Site > Site settings > Advertising, admins): home page between the latest news and the
+  sections, inside a story after paragraph N (default 3, only if another paragraph follows), after a story, and the
+  sidebar of the home and story pages. Each is off / an AdSense ad unit id / a house banner (picture uploaded to
+  `storage/app/public/ads/`, link, alt text). Always labelled "إعلان" / "Advertisement"; space reserved; an unfilled
+  AdSense unit hides itself.
+- `db:seed` creates a new Contact page (`/ar/page/contact`, in the footer) because its slug is new.
+
+After deploying:
+1. Check (through the public address): `curl -s https://sisi.news/ads.txt` prints the one line;
+   `curl -sI https://sisi.news/ar` shows `'strict-dynamic'` in the CSP and `curl -sI 'https://sisi.news/ar/search?q=x'`
+   does not; `/ar/page/contact` answers 200; `css/filament/filament/app.css` answers 200.
+2. `.env` must have `SITE_CONTACT_EMAIL` (the Contact, About and Privacy pages print it; without it they say "the
+   editorial team" and give AdSense reviewers no way to reach the site). Then `php artisan config:cache`.
+3. With the owner's approval of the wording (it is in `deploy/one-off/2026-12-03-adsense-pages.php` and already in
+   `database/pages/pages.json`): `ssh wxr46gn9f7ld@92.205.88.46 'cd ~/sisi.news && DRY_RUN=1 php' < deploy/one-off/2026-12-03-adsense-pages.php`,
+   then without `DRY_RUN=1`. It adds an "Advertising" section to the privacy page (Google's cookie disclosure and the
+   opt-out links) and updates three privacy sentences and two about bullets that said "no advertising". Every line must
+   end in "Saved." or "Nothing to change."; a "CHECK BY HAND" line means that text was edited in the panel: paste it from
+   `pages.json` by hand (Pages, both language tabs). Do this BEFORE any ad shows.
+4. Owner, in the AdSense account (no code needed): Sites > sisi.news > request review once steps 1-3 are live;
+   Privacy & messaging > create and publish the European regulations message (Google's certified CMP, required for
+   personalised ads to EEA/UK/Swiss visitors; it is served by the same loader and the CSP already allows it), and the
+   US state regulations message if wanted; decide on Auto ads; create display ad units and paste their ids into the slots.
+
+Rollback: code as usual (step 3 with the previous tarball; it brings back the static `public/ads.txt`). Slots can be
+switched off in the panel at any time; to drop AdSense entirely set `ADSENSE_PUBLISHER_ID=` and `config:cache`.
 
 ## Rollback
 

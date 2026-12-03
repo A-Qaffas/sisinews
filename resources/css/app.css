@@ -2,6 +2,7 @@
 @import './article.css';
 @import './live.css';
 @import './home.css';
+@import './ads.css';
 
 /*
  * One stylesheet serves Arabic (rtl) and English (ltr): everything is written with

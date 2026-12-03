@@ -10,6 +10,11 @@
     @section('alternate_url', $alternate->url())
 @endif
 
+{{-- A staff preview carries no ads. --}}
+@unless ($preview)
+    @section('ads', 'on')
+@endunless
+
 @section('content')
     {{-- Same rule as the home page: the sidebar appears once there is reading data to rank. --}}
     @php($hasSidebar = $mostRead->isNotEmpty())
@@ -26,7 +31,16 @@
 
                 {{-- Staff-written HTML, sanitized by App\Support\HtmlSanitizer when it is saved; the only unescaped output on the page.
                      ReaderCaptions prints each picture's caption (its alt text) under it. --}}
-                <div class="sn-prose">{!! \App\Support\Html\ReaderCaptions::apply($translation->body) !!}</div>
+                @php($body = \App\Support\Html\ReaderCaptions::apply($translation->body))
+                @unless ($preview)
+                    {{-- The in-story ad slot (off unless set in Site settings) goes between two paragraphs, never at the end. --}}
+                    @php($body = \App\Support\Html\InlineSlot::afterParagraph($body, \App\Support\Ads::paragraph(), view('site.partials.ad-slot', ['name' => 'article_inline'])->render()))
+                @endunless
+                <div class="sn-prose">{!! $body !!}</div>
+
+                @unless ($preview)
+                    <x-site.ad-slot name="article_end" />
+                @endunless
 
                 @include('site.partials.article-footer')
             </article>

@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Enums\Locale;
 use App\Filament\Support\AdminNavigationGroup;
+use App\Filament\Support\AdvertisingSettings;
 use App\Filament\Support\TaxonomyLabels;
 use App\Models\SiteSetting;
 use App\Models\Tag;
@@ -32,7 +33,8 @@ use Illuminate\Support\Facades\Gate;
 use UnitEnum;
 
 /**
- * Site > Site settings: the masthead credits, the home page's top-event banner and the site's own social pages.
+ * Site > Site settings: the masthead credits, the home page's top-event banner, the site's own social pages and
+ * advertising (AdvertisingSettings).
  * Active administrators only
  * (SiteSettingPolicy): everyone else gets no menu item and a 403, on the first load and on every Livewire call.
  *
@@ -132,6 +134,7 @@ class ManageSiteSettings extends Page
                         array_keys(SocialProfiles::NETWORKS),
                         SocialProfiles::NETWORKS,
                     )),
+                AdvertisingSettings::section(),
             ])
             ->statePath('data');
     }
@@ -181,6 +184,8 @@ class ManageSiteSettings extends Page
             $put(TopEvent::ENABLED, ($data[TopEvent::ENABLED] ?? false) ? '1' : null);
             $tag = filter_var($data[TopEvent::TAG] ?? null, FILTER_VALIDATE_INT);
             $put(TopEvent::TAG, $tag === false ? null : (string) $tag);
+
+            AdvertisingSettings::save($data, $put);
         });
 
         $this->fillForm();
@@ -197,6 +202,7 @@ class ManageSiteSettings extends Page
             ...collect([...Masthead::keys(), ...self::textKeys()])->mapWithKeys(fn (string $key): array => [$key => $settings->get($key)])->all(),
             TopEvent::ENABLED => $settings->get(TopEvent::ENABLED) === '1',
             TopEvent::TAG => $settings->get(TopEvent::TAG),
+            ...AdvertisingSettings::fill($settings),
         ]);
     }
 

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\StaffLanguageController;
+use App\Http\Controllers\Site\AdsTxtController;
 use App\Http\Controllers\Site\ArticleController;
 use App\Http\Controllers\Site\CategoryController;
 use App\Http\Controllers\Site\FeedController;
@@ -26,6 +27,8 @@ Route::get('/admin/language/{locale}', StaffLanguageController::class)
     ->middleware('throttle:30,1')
     ->name('admin.language');
 Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
+// Authorized digital sellers (AdSense), built from the configured publisher id; 404 without one.
+Route::get('/ads.txt', AdsTxtController::class)->name('ads-txt');
 // Google News: the last two days' stories only (the main sitemap above lists all of them).
 Route::get('/news-sitemap.xml', NewsSitemapController::class)->name('news-sitemap');
 Route::post('/newsletter', [NewsletterController::class, 'subscribe'])

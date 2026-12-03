@@ -14,6 +14,11 @@
     @section('alternate_url', $alternateUrl)
 @endif
 
+{{-- Ads only on a section page that lists stories. --}}
+@if ($stories->isNotEmpty())
+    @section('ads', 'on')
+@endif
+
 @section('content')
     <div class="sn-page">
         <h1 class="section-title sn-page-title">{{ $category->name }}</h1>

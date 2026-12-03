@@ -4,6 +4,7 @@
     @section('title', 'Page title')           plain text; the layout appends the site name
     @push('head') ... @endpush                optional: meta description, canonical, hreflang, Open Graph, JSON-LD
     @section('alternate_url', $url)           optional: this same page in the other language (language switcher)
+    @section('ads', 'on')                     optional: a page with real content may carry ads (App\Support\Ads)
     @section('content') ... @endsection       rendered inside <main class="container-site">: do not add another container
   $locale (App\Enums\Locale) is shared by the SetLocale middleware. Error pages pass ['minimal' => true]
   to @extends so they render without touching the database.
@@ -31,6 +32,12 @@
     // Every other page lets Google show a large image preview, which Discover needs to feature a story.
     $headStack = $__env->yieldPushContent('head');
     $ownRobots = str_contains($headStack, 'name="robots"');
+    // Google AdSense loader: only on pages that opt in (real content) and never on noindex or error pages, so neither
+    // Auto ads nor a slot can put an ad on a page without content. Printing it widens the CSP of this response only.
+    $adsClient = ($minimal || $ownRobots || trim($__env->yieldContent('ads')) !== 'on') ? null : \App\Support\Ads::client();
+    if ($adsClient !== null) {
+        \App\Support\Ads::markLoaded();
+    }
 @endphp
 <!DOCTYPE html>
 <html lang="{{ $locale->value }}" dir="{{ $locale->dir() }}">
@@ -53,7 +60,9 @@
         <meta name="robots" content="max-image-preview:large">
     @endunless
     {!! $headStack !!}
-    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6879600053373131" crossorigin="anonymous"></script>
+    @if ($adsClient !== null)
+        <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ $adsClient }}" crossorigin="anonymous" nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}"></script>
+    @endif
 </head>
 <body>
     <a class="skip-link" href="#main">{{ __('layout.skip') }}</a>

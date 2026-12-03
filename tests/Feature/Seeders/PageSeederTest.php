@@ -325,8 +325,9 @@ class PageSeederTest extends TestCase
 
         $this->seed_($path);
 
-        $this->assertEqualsCanonicalizing(Page::CORE_SLUGS, Page::query()->pluck('slug')->all());
-        $this->assertSame(10, PageTranslation::query()->where('is_published', true)->count());
+        // The five core pages, plus the Contact page added for AdSense (2026-12-03), which an admin may remove.
+        $this->assertEqualsCanonicalizing([...Page::CORE_SLUGS, 'contact'], Page::query()->pluck('slug')->all());
+        $this->assertSame(12, PageTranslation::query()->where('is_published', true)->count());
         $this->assertSame(0, PageTranslation::query()->where('body', 'like', '%@%')->count(), 'no e-mail address in the data');
         Page::query()->with('translations')->get()->each(function (Page $page): void {
             foreach ($page->translations as $translation) {
@@ -334,7 +335,7 @@ class PageSeederTest extends TestCase
             }
         });
 
-        foreach (Page::CORE_SLUGS as $slug) {
+        foreach ([...Page::CORE_SLUGS, 'contact'] as $slug) {
             $this->get("/en/page/{$slug}")->assertOk();
             $this->get("/ar/page/{$slug}")->assertOk();
         }

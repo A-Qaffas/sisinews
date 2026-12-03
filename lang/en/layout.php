@@ -31,6 +31,8 @@ return [
         'play' => 'Resume rotation',
     ],
     'section_all' => 'More in this section',
+    // The label above every ad slot (AdSense or the site's own banner), so an ad never passes for news.
+    'advertisement' => 'Advertisement',
     'tabs_label' => 'Most read and latest news',
     'empty' => [
         'title' => 'Our first stories are on the way',
