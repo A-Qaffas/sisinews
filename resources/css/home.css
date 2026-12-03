@@ -355,15 +355,106 @@ html[dir='rtl'] .slider-bar span::after {
     }
 }
 
-/* ---------- Top stories beside the slider (desktop) ---------- */
+/* ---------- Beside the slider: prayer times, then top stories (desktop) ---------- */
 
-.hero-side {
+/* Below lg only the prayer-times card shows, under the slider; the top stories need the desktop column. */
+.hero-side:not(.has-prayers),
+.hero-side__stories {
     display: none;
 }
 
 @media (min-width: 64rem) {
-    .hero-side {
+    .hero-side:not(.has-prayers),
+    .hero-side__stories {
         display: block;
+    }
+}
+
+/* Prayer times (site/partials/prayer-card): five columns on phones and tablets, a list in the desktop column. */
+.prayer-card {
+    padding: 0.6rem 0.8rem 0.5rem;
+    border: 1px solid var(--color-navy-line);
+    background: rgb(255 255 255 / 0.04);
+}
+
+.prayer-card__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.15rem 0.75rem;
+    padding-block-end: 0.4rem;
+    border-block-end: 1px solid var(--color-navy-line);
+}
+
+.prayer-card__title {
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 700;
+}
+
+.prayer-card__day {
+    color: #a9b9ca;
+    font-size: 0.75rem;
+}
+
+.prayer-card__list {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.25rem;
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+    font-variant-numeric: tabular-nums;
+}
+
+.prayer-card__list > li {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.1rem;
+    padding: 0.35rem 0.15rem;
+    border-radius: 2px;
+    font-size: 0.8125rem;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.prayer-card__name {
+    color: #a9b9ca;
+}
+
+.prayer-card__list > li.is-next {
+    background: var(--color-crimson-bright);
+    color: #fff;
+    font-weight: 700;
+}
+
+.prayer-card__list > li.is-next .prayer-card__name {
+    color: #fff;
+}
+
+.prayer-card__note {
+    margin: 0.35rem 0 0;
+    color: #a9b9ca;
+    font-size: 0.6875rem;
+}
+
+@media (min-width: 64rem) {
+    .prayer-card__list {
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+
+    .prayer-card__list > li {
+        flex-direction: row;
+        justify-content: space-between;
+        padding: 0.15rem 0.5rem;
+        font-size: 0.875rem;
+    }
+
+    .hero-side.has-prayers .hero-side__stories {
+        margin-block-start: 0.75rem;
     }
 }
 

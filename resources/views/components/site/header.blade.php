@@ -5,46 +5,35 @@
 @endphp
 <header>
     <div class="topbar on-dark">
-        {{-- relative: the prayer-times panel hangs from this row, outside the info strip that may scroll sideways on phones. --}}
-        <div class="container-site relative flex items-center justify-between gap-4 py-1.5">
+        <div class="container-site flex items-center justify-between gap-4 py-1.5">
             @php
                 $info = $info();
             @endphp
+            {{-- Date, gold, dollar, weather (App\Services\InfoBar; the Hijri date and prayer times are on the home page). On a narrow screen the strip scrolls sideways inside itself. --}}
             <div @class(['infobar' => $info !== null, 'min-w-0'])>
                 <span @class(['infobar-item' => $info !== null])>
-                    {{-- Phones with the info items: day and month only, so the weather and the next prayer fit beside it. --}}
+                    {{-- Phones with the info items: day and month only, so gold and the dollar fit beside it. --}}
                     <time datetime="{{ now(config('site.timezone'))->toDateString() }}">@if ($info)<span class="sm:hidden">{{ $today('j F') }}</span><span class="hidden sm:inline">{{ $today() }}</span>@else{{ $today() }}@endif</time>
-                    @if ($info['hijri'] ?? null)
-                        <span class="infobar-sub hidden lg:inline">{{ $info['hijri'] }}</span>
-                    @endif
                 </span>
                 @if ($info)
-                    @if ($weather = $info['weather'])
-                        <span class="infobar-item" title="{{ __('layout.info.weather.title', ['label' => $weather['label'], 'temp' => $weather['temp']]) }}">
-                            <x-site.weather-icon :name="$weather['icon']" />
-                            <span dir="ltr">{{ $weather['temp'] }}°</span>
-                            <span class="sr-only">{{ __('layout.info.weather.title', ['label' => $weather['label'], 'temp' => $weather['temp']]) }}</span>
-                        </span>
+                    @if ($gold = $info['gold'])
+                        @php
+                            $goldTitle = __($gold['manual'] ? 'layout.info.gold.manual' : 'layout.info.gold.auto', [
+                                'time' => $gold['updated'],
+                                'prices' => collect($gold['prices'])->map(fn ($price, $karat) => __('layout.info.gold.karat', ['karat' => $karat, 'price' => $price]))->implode(' · '),
+                            ]);
+                        @endphp
+                        {{-- Gold first and in gold: 21 carat everywhere, 24 and 18 beside it from xl up (all three in the tooltip). --}}
+                        @foreach ($gold['prices'] as $karat => $price)
+                            <span @class(['infobar-item infobar-gold', 'hidden xl:inline-flex' => ! $loop->first]) title="{{ $goldTitle }}">
+                                <span class="infobar-gold__label">{{ __($loop->first ? 'layout.info.gold.label' : 'layout.info.gold.short', ['karat' => $karat]) }}</span>
+                                <strong>{{ __('layout.info.gold.value', ['price' => $price]) }}</strong>
+                                @if ($loop->first)
+                                    <span class="infobar-sub hidden sm:inline">({{ $gold['updated'] }})</span>
+                                @endif
+                            </span>
+                        @endforeach
                     @endif
-
-                    {{-- A <details> opens without JavaScript; nav-more.js only closes it on a click elsewhere or Escape. --}}
-                    <details class="infobar-item prayers" data-popover>
-                        <summary>
-                            <span class="infobar-sub hidden sm:inline">{{ __('layout.info.prayers.next') }}</span>
-                            <span class="sr-only sm:hidden">{{ __('layout.info.prayers.next') }}</span>
-                            <span>{{ $info['prayers']['next'] }}</span>
-                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
-                        </summary>
-                        <div class="prayers-panel">
-                            <p class="prayers-title">{{ __('layout.info.prayers.title') }}</p>
-                            <ol>
-                                @foreach ($info['prayers']['list'] as $prayer)
-                                    <li @class(['is-next' => $prayer['next']])><span>{{ $prayer['label'] }}</span><time datetime="{{ $prayer['iso'] }}">{{ $prayer['time'] }}</time></li>
-                                @endforeach
-                            </ol>
-                            <p class="prayers-note">{{ __('layout.info.prayers.method') }}</p>
-                        </div>
-                    </details>
 
                     @if ($usd = $info['usd'])
                         <span class="infobar-item" title="{{ $usd['manual'] ? __('layout.info.usd.manual', ['time' => $usd['updated']]) : __('layout.info.usd.auto', ['time' => $usd['updated']]) }}">
@@ -53,11 +42,11 @@
                         </span>
                     @endif
 
-                    @if ($gold = $info['gold'])
-                        <span class="infobar-item" @if ($gold['others'] !== []) title="{{ collect($gold['others'])->map(fn ($price, $karat) => __('layout.info.gold.karat', ['karat' => $karat, 'price' => $price]))->implode(' · ') }}" @endif>
-                            <span class="infobar-sub">{{ __('layout.info.gold.label') }}</span>
-                            <span>{{ __('layout.info.gold.value', ['price' => $gold['k21']]) }}</span>
-                            <span class="infobar-sub">({{ $gold['updated'] }})</span>
+                    @if ($weather = $info['weather'])
+                        <span class="infobar-item" title="{{ __('layout.info.weather.title', ['label' => $weather['label'], 'temp' => $weather['temp']]) }}">
+                            <x-site.weather-icon :name="$weather['icon']" />
+                            <span dir="ltr" aria-hidden="true">{{ $weather['temp'] }}°</span>
+                            <span class="sr-only">{{ __('layout.info.weather.title', ['label' => $weather['label'], 'temp' => $weather['temp']]) }}</span>
                         </span>
                     @endif
                 @endif

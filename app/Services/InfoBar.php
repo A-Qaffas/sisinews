@@ -9,13 +9,15 @@ use IntlDateFormatter;
 use Throwable;
 
 /**
- * The info items in the top bar above the masthead (newsroom request, 2026-12-03, as on masrawy.com / elbalad.news):
- * Hijri date, Cairo weather, prayer times, the dollar and the 21-carat gold price.
+ * The info items of the top bar above the masthead (newsroom request, 2026-12-03, as on masrawy.com / elbalad.news):
+ * Cairo weather, the dollar and the gold price; and the prayer-times card with the Hijri date on the home page
+ * (prayerCard()).
  *
  * Nothing here talks to another site. Weather and the exchange rate are fetched by `php artisan sisi:info-bar`
- * (scheduled in routes/console.php; InfoBarFeeds) and stored as JSON site settings; gold and an optional dollar
- * override are typed by an admin in Site settings > Top info bar. Prayer times are computed (PrayerTimes). Every item
- * hides itself when it has no value or its value is too old to print; the whole set can be switched off.
+ * (scheduled in routes/console.php; InfoBarFeeds) and stored as JSON site settings; so is gold, read from
+ * masrawy.com, but prices typed by an admin in Site settings > Top info bar win while they are fresh. An optional
+ * dollar override wins over the automatic rate. Prayer times are computed (PrayerTimes). Every
+ * item hides itself when it has no value or its value is too old to print; one switch turns all of them off.
  */
 final class InfoBar
 {
@@ -35,8 +37,17 @@ final class InfoBar
 
     public const RATE = 'info_usd_egp';
 
-    /** A gold price older than this is not printed: the newsroom has stopped updating it. */
+    /**
+     * Gold read from masrawy.com by the scheduled command (JSON {"21": float, "24"?: float, "18"?: float,
+     * "fetched_at": ISO-8601}). The typed prices (GOLD) win whenever the 21-carat one is fresh.
+     */
+    public const GOLD_AUTO = 'info_gold';
+
+    /** A typed gold price older than this is not printed: the newsroom has stopped updating it. */
     public const GOLD_MAX_AGE_DAYS = 3;
+
+    /** The automatic gold price is refreshed every half hour; a day without a successful fetch and it is hidden. */
+    public const GOLD_AUTO_MAX_AGE_HOURS = 24;
 
     /** A temperature from a fetch older than this is not "now" any more. */
     public const WEATHER_MAX_AGE_HOURS = 3;
@@ -57,11 +68,9 @@ final class InfoBar
      * Everything the bar prints, in $locale; null when the bar is switched off.
      *
      * @return array{
-     *     hijri: ?string,
      *     weather: ?array{temp: int, icon: string, label: string},
-     *     prayers: array{next: string, list: list<array{name: string, label: string, time: string, iso: string, next: bool}>},
      *     usd: ?array{rate: string, manual: bool, updated: string},
-     *     gold: ?array{k21: string, others: array<string, string>, updated: string},
+     *     gold: ?array{prices: array<string, string>, manual: bool, updated: string},
      * }|null
      */
     public function forLocale(Locale $locale, ?CarbonImmutable $now = null): ?array
@@ -73,9 +82,7 @@ final class InfoBar
         $now = ($now ?? CarbonImmutable::now())->setTimezone(config('site.timezone'))->locale($locale->value);
 
         return [
-            'hijri' => self::hijri($now, $locale),
             'weather' => $this->weather($now, $locale),
-            'prayers' => self::prayers($now, $locale),
             'usd' => $this->usd($now, $locale),
             'gold' => $this->gold($now, $locale),
         ];
@@ -105,27 +112,41 @@ final class InfoBar
         return is_string($text) && $text !== '' ? $text.($locale === Locale::Ar ? ' هـ' : ' AH') : null;
     }
 
-    /** @return array{next: string, list: list<array{name: string, label: string, time: string, iso: string, next: bool}>} */
+    /**
+     * The home page's prayer-times card; null when the info items are switched off. Shows the day of the next prayer:
+     * today's five times, or tomorrow's once Isha has passed (then 'tomorrow' is true and Fajr is next).
+     *
+     * @return array{hijri: ?string, tomorrow: bool, list: list<array{name: string, label: string, time: string, iso: string, next: bool}>}|null
+     */
+    public function prayerCard(Locale $locale, ?CarbonImmutable $now = null): ?array
+    {
+        if (! $this->enabled()) {
+            return null;
+        }
+
+        $now = ($now ?? CarbonImmutable::now())->setTimezone(config('site.timezone'))->locale($locale->value);
+
+        return ['hijri' => self::hijri($now, $locale), ...self::prayers($now, $locale)];
+    }
+
+    /** @return array{tomorrow: bool, list: list<array{name: string, label: string, time: string, iso: string, next: bool}>} */
     public static function prayers(CarbonImmutable $now, Locale $locale): array
     {
         $calculator = PrayerTimes::cairo();
         $next = $calculator->next($now);
         $list = [];
 
-        foreach ($calculator->forDay($now) as $name => $at) {
+        foreach ($calculator->forDay($next['at']) as $name => $at) {
             $list[] = [
                 'name' => $name,
                 'label' => __('layout.info.prayers.'.$name, [], $locale->value),
                 'time' => self::clock($at, $locale),
                 'iso' => $at->toIso8601String(),
-                'next' => $next['name'] === $name && $next['at']->isSameDay($at),
+                'next' => $next['name'] === $name,
             ];
         }
 
-        return [
-            'next' => __('layout.info.prayers.'.$next['name'], [], $locale->value).' '.self::clock($next['at'], $locale),
-            'list' => $list,
-        ];
+        return ['tomorrow' => ! $next['at']->isSameDay($now), 'list' => $list];
     }
 
     /** @return array{temp: int, icon: string, label: string}|null */
@@ -187,24 +208,47 @@ final class InfoBar
         return ['rate' => number_format($rate, 2), 'manual' => false, 'updated' => self::when($updated, $now, $locale)];
     }
 
-    /** @return array{k21: string, others: array<string, string>, updated: string}|null */
+    /**
+     * Gold per gram, 21 carat first (always present), then 24 and 18 when known. The typed prices win while the
+     * 21-carat one is fresh; otherwise the automatic reading (GOLD_AUTO), stamped with its fetch time.
+     *
+     * @return array{prices: array<string, string>, manual: bool, updated: string}|null
+     */
     private function gold(CarbonImmutable $now, Locale $locale): ?array
     {
-        $k21 = self::price($this->settings->get(self::GOLD['21']));
-        $at = self::time($this->settings->get(self::GOLD_UPDATED));
+        $auto = $this->json(self::GOLD_AUTO);
 
-        if ($k21 === null || $at === null || $at->lessThan($now->subDays(self::GOLD_MAX_AGE_DAYS))) {
-            return null;
-        }
+        $sources = [
+            [
+                'manual' => true,
+                'at' => self::time($this->settings->get(self::GOLD_UPDATED)),
+                'oldest' => $now->subDays(self::GOLD_MAX_AGE_DAYS),
+                'prices' => array_map(fn (string $key) => $this->settings->get($key), self::GOLD),
+            ],
+            [
+                'manual' => false,
+                'at' => self::time($auto['fetched_at'] ?? null),
+                'oldest' => $now->subHours(self::GOLD_AUTO_MAX_AGE_HOURS),
+                'prices' => ['21' => $auto['21'] ?? null, '24' => $auto['24'] ?? null, '18' => $auto['18'] ?? null],
+            ],
+        ];
 
-        $others = [];
-        foreach (['24', '18'] as $karat) {
-            if (($price = self::price($this->settings->get(self::GOLD[$karat]))) !== null) {
-                $others[$karat] = self::money($price);
+        foreach ($sources as $source) {
+            if (self::price($source['prices']['21']) === null || $source['at'] === null || $source['at']->lessThan($source['oldest'])) {
+                continue;
             }
+
+            $prices = [];
+            foreach (['21', '24', '18'] as $karat) {
+                if (($price = self::price($source['prices'][$karat] ?? null)) !== null) {
+                    $prices[$karat] = self::money($price);
+                }
+            }
+
+            return ['prices' => $prices, 'manual' => $source['manual'], 'updated' => self::when($source['at'], $now, $locale)];
         }
 
-        return ['k21' => self::money($k21), 'others' => $others, 'updated' => self::when($at, $now, $locale)];
+        return null;
     }
 
     /** A clock time as the story pages print one: "2:36 م" / "2:36 PM". */

@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * Fetches the two outside values of the top info bar and stores the last good one as a JSON site setting (InfoBar).
+ * Fetches the three outside values of the top info bar and stores the last good one as a JSON site setting (InfoBar).
  * Runs ONLY from `php artisan sisi:info-bar` (the scheduler), never during a page request. A failed fetch logs a
  * warning and keeps the stored value, which the bar keeps showing until it is too old (InfoBar::*_MAX_AGE_*).
  *
@@ -18,6 +18,9 @@ use Throwable;
  *   an identifying User-Agent, at most 4 decimals in the coordinates, no more often than needed).
  * - Dollar: ExchangeRate-API's open endpoint (open.er-api.com, no key; updated once a day; its terms ask for the
  *   attribution link the bar prints). Open-Meteo is NOT used: its free tier is non-commercial and the site runs ads.
+ * - Gold: masrawy.com/gold (the owner's choice, 2026-12-03). Read from the page's schema.org JSON-LD
+ *   (UnitPriceSpecification items named "سعر الذهب عيار 21" ...), never from its HTML layout, so a redesign of the
+ *   page does not silently print a wrong number: without a sane 21-carat EGP price the fetch counts as failed.
  */
 final class InfoBarFeeds
 {
@@ -26,6 +29,16 @@ final class InfoBarFeeds
     public const WEATHER_URL = 'https://api.met.no/weatherapi/locationforecast/2.0/compact';
 
     public const RATE_URL = 'https://open.er-api.com/v6/latest/USD';
+
+    public const GOLD_URL = 'https://www.masrawy.com/gold';
+
+    /** Masrawy serves a web page, not an API: a browser-style User-Agent that still names the site and its address. */
+    public const GOLD_USER_AGENT = 'Mozilla/5.0 (compatible; sisi.news/1.0; +https://sisi.news)';
+
+    /** Pounds per gram outside this range is a parsing mistake or a wrong unit, not a price. */
+    public const GOLD_MIN = 1_000;
+
+    public const GOLD_MAX = 50_000;
 
     /** Cairo (Tahrir Square), 4 decimals as MET Norway asks. */
     public const LATITUDE = 30.0444;
@@ -77,6 +90,72 @@ final class InfoBarFeeds
         ]));
 
         return true;
+    }
+
+    public function refreshGold(): bool
+    {
+        try {
+            $response = Http::withUserAgent(self::GOLD_USER_AGENT)
+                ->accept('text/html')
+                ->connectTimeout(4)
+                ->timeout(8)
+                ->get(self::GOLD_URL);
+            $prices = $response->successful() ? self::readGold($response->body()) : null;
+        } catch (Throwable $e) {
+            return $this->failed('gold price', $e->getMessage());
+        }
+
+        if ($prices === null) {
+            return $this->failed('gold price', 'HTTP '.$response->status().': no 21-carat EGP price between '.self::GOLD_MIN.' and '.self::GOLD_MAX.' in the JSON-LD.');
+        }
+
+        $this->settings->set(InfoBar::GOLD_AUTO, json_encode($prices + ['fetched_at' => CarbonImmutable::now()->toIso8601String()]));
+
+        return true;
+    }
+
+    /**
+     * The gold prices per gram in the page's JSON-LD: every UnitPriceSpecification whose name carries "عيار <n>"
+     * (or "<n>K") and whose currency is EGP; only 21, 24 and 18 carat are kept. Null without a sane 21-carat price.
+     *
+     * @return array{21: float, 24?: float, 18?: float}|null
+     */
+    public static function readGold(string $html): ?array
+    {
+        preg_match_all('#<script[^>]+type\s*=\s*["\']application/ld\+json["\'][^>]*>(.*?)</script>#is', $html, $blocks);
+
+        $found = [];
+        $walk = function (mixed $node) use (&$walk, &$found): void {
+            if (! is_array($node)) {
+                return;
+            }
+
+            if (($node['@type'] ?? null) === 'UnitPriceSpecification' && is_string($node['name'] ?? null)) {
+                // Arabic-Indic digits as well, in case the page switches to them.
+                $name = strtr($node['name'], ['٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9']);
+                $price = $node['price'] ?? null;
+
+                if (preg_match('/(?:عيار\s*(\d{2})|\b(\d{2})\s*K\b)/u', $name, $m)
+                    && ($node['priceCurrency'] ?? null) === 'EGP'
+                    && is_numeric($price) && $price >= self::GOLD_MIN && $price <= self::GOLD_MAX) {
+                    $found[$m[1] !== '' ? $m[1] : $m[2]] ??= round((float) $price, 2);
+                }
+            }
+
+            foreach ($node as $child) {
+                $walk($child);
+            }
+        };
+
+        foreach ($blocks[1] as $block) {
+            $walk(json_decode(trim($block), true));
+        }
+
+        if (! isset($found['21'])) {
+            return null;
+        }
+
+        return array_intersect_key($found, array_flip(['21', '24', '18']));
     }
 
     /**

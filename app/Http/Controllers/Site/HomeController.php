@@ -6,6 +6,7 @@ use App\Enums\Locale;
 use App\Http\Controllers\Controller;
 use App\Models\ArticleTranslation;
 use App\Models\Category;
+use App\Services\InfoBar;
 use App\Services\LiveBroadcasts;
 use App\Services\MostRead;
 use App\Services\StoryQuery;
@@ -18,6 +19,9 @@ class HomeController extends Controller
 {
     /** Stories in the rotating slider at the top, the lead first. */
     private const SLIDES = 5;
+
+    /** "Top stories" beside the slider under the prayer-times card: fewer, so the column stays about the slider's height (2026-12-03). */
+    private const SIDE_STORIES = 2;
 
     /** Cards in the row under the slider. */
     private const STRIP = 4;
@@ -37,7 +41,7 @@ class HomeController extends Controller
 
     private const PER_CATEGORY = 4;
 
-    public function __invoke(string $locale, MostRead $mostRead, LiveBroadcasts $live, TopEvent $topEvent): View
+    public function __invoke(string $locale, MostRead $mostRead, LiveBroadcasts $live, TopEvent $topEvent, InfoBar $infoBar): View
     {
         $locale = Locale::from($locale);
 
@@ -55,6 +59,7 @@ class HomeController extends Controller
 
         // Unpublished within the cache window: the next slide moves up rather than leaving a hole.
         $slides = $pick($plan['slides']);
+        $prayers = $infoBar->prayerCard($locale);
 
         return view('site.home', [
             'locale' => $locale,
@@ -67,6 +72,9 @@ class HomeController extends Controller
             'mostRead' => $mostRead->forLocale($locale, limit: self::MOST_READ),
             'topEvent' => $topEvent->forLocale($locale),
             'liveNow' => $live->liveNow($locale),
+            // With the prayer-times card on top, fewer stories beside the slider (all of them when the card is off).
+            'sideStories' => $prayers === null ? $slides : $slides->take(self::SIDE_STORIES),
+            'prayers' => $prayers,
         ]);
     }
 

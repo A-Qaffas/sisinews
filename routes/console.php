@@ -14,6 +14,7 @@ Artisan::command('inspire', function () {
  * Off the full hour and half hour, where every other site's cron job runs.
  */
 
-// Top info bar: Cairo weather twice an hour, the dollar every four hours (the source updates once a day).
+// Top info bar: Cairo weather and gold (masrawy.com) twice an hour, the dollar every four hours (the source updates once a day).
 Schedule::command('sisi:info-bar --only=weather')->cron('7,37 * * * *')->withoutOverlapping(10);
 Schedule::command('sisi:info-bar --only=rate')->cron('13 */4 * * *')->withoutOverlapping(10);
+Schedule::command('sisi:info-bar --only=gold')->cron('3,33 * * * *')->withoutOverlapping(10);

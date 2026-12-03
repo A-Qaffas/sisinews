@@ -152,10 +152,12 @@ html:lang(en) {
     }
 
     /*
-     * Top info bar items (App\Services\InfoBar): date, weather, next prayer, dollar, gold, one thin line. On a narrow
+     * Top info bar items (App\Services\InfoBar): date, gold, dollar, weather, one thin line. On a narrow
      * screen the strip scrolls sideways inside itself (no visible scrollbar) while the language link stays put.
      */
     .infobar {
+        /* Positioned, so the weather's .sr-only text stays inside the scrolling strip instead of widening the page. */
+        position: relative;
         display: flex;
         flex: 1 1 auto;
         align-items: center;
@@ -190,59 +192,13 @@ html:lang(en) {
         flex: none;
     }
 
-    .prayers > summary {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.35rem;
-        cursor: pointer;
-        list-style: none;
+    /* Gold leads the strip (newsroom request): its label in a warm gold that keeps 4.5:1 on the ink bar. */
+    .infobar-gold__label {
+        color: #e6c27a;
     }
 
-    .prayers > summary::-webkit-details-marker {
-        display: none;
-    }
-
-    .prayers[open] > summary svg {
-        transform: rotate(180deg);
-    }
-
-    /* Hangs from the bar's row (positioned), not from the scrolling strip, so the strip cannot clip it. */
-    .prayers-panel {
-        position: absolute;
-        inset-block-start: 100%;
-        inset-inline-start: 1rem;
-        z-index: 50;
-        min-width: 14rem;
-        padding: 0.6rem 0.9rem 0.7rem;
-        border: 2px solid var(--color-ink);
-        background: var(--color-cream);
-        color: var(--color-ink);
-        white-space: normal;
-        box-shadow: 0 10px 24px rgb(22 41 56 / 0.18);
-    }
-
-    .prayers-title {
-        margin-block-end: 0.35rem;
+    .infobar-gold strong {
         font-weight: 700;
-    }
-
-    .prayers-panel li {
-        display: flex;
-        justify-content: space-between;
-        gap: 1.5rem;
-        padding-block: 0.2rem;
-        border-block-end: 1px solid var(--color-line);
-    }
-
-    .prayers-panel li.is-next {
-        color: var(--color-crimson);
-        font-weight: 700;
-    }
-
-    .prayers-note {
-        margin-block-start: 0.4rem;
-        color: var(--color-muted);
-        font-size: 0.75rem;
     }
 
     /* The Arabic label on English pages must not pull the 40 KB Arabic font file in for one word. */

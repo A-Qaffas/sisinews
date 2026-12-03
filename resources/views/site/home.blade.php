@@ -37,7 +37,8 @@
         @include('site.partials.live-strip', ['items' => $liveNow])
         @include('site.partials.empty-state')
     @else
-        {{-- The navy band: the rotating slider, "top stories" beside it (desktop) and a row of cards under it. --}}
+        {{-- The navy band: the rotating slider, the prayer-times card and "top stories" beside it (desktop; on smaller
+             screens the card comes under the slider and the top stories are left out) and a row of cards under it. --}}
         <section class="home-band on-dark" aria-labelledby="top-stories">
             <h2 id="top-stories" class="sr-only">{{ __('layout.top_stories') }}</h2>
 
@@ -46,16 +47,24 @@
             <div class="home-hero">
                 @include('site.partials.home-slider', ['slides' => $slides])
 
-                @if ($slides->count() > 1)
-                    <div class="hero-side">
-                        <p class="hero-side__title">{{ __('layout.top_stories') }}</p>
-                        <ol class="hero-side__list">
-                            @foreach ($slides as $story)
-                                <li data-slide-item="{{ $loop->index }}" @class(['is-current' => $loop->first])>
-                                    <x-site.article-card :translation="$story" variant="row" />
-                                </li>
-                            @endforeach
-                        </ol>
+                @if ($prayers !== null || $slides->count() > 1)
+                    <div @class(['hero-side', 'has-prayers' => $prayers !== null])>
+                        @if ($prayers !== null)
+                            @include('site.partials.prayer-card', ['card' => $prayers])
+                        @endif
+
+                        @if ($slides->count() > 1)
+                            <div class="hero-side__stories">
+                                <p class="hero-side__title">{{ __('layout.top_stories') }}</p>
+                                <ol class="hero-side__list">
+                                    @foreach ($sideStories as $story)
+                                        <li data-slide-item="{{ $loop->index }}" @class(['is-current' => $loop->first])>
+                                            <x-site.article-card :translation="$story" variant="row" />
+                                        </li>
+                                    @endforeach
+                                </ol>
+                            </div>
+                        @endif
                     </div>
                 @endif
             </div>
