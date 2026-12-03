@@ -88,31 +88,11 @@ if (! function_exists('sisi_adsense_pages_texts')) {
                     ],
                 ],
             ],
+            // Owner's decision (2026-12-03): the About page says nothing about ads; only its "No advertising." bullet goes.
+            // remove = [bullet text, text of the bullet just before it (to put it back in tests)].
             'about' => [
-                'en' => [
-                    'replace' => [
-                        [
-                            'No advertising.',
-                            'Advertising, always labelled “Advertisement” and kept apart from the news; advertisers have no say in what we report.',
-                        ],
-                        [
-                            'No analytics or tracking services. We count how often each story is read on our own server.',
-                            'No analytics service of our own: we count how often each story is read on our own server. Google, which serves some of our ads, uses cookies as our Privacy policy explains.',
-                        ],
-                    ],
-                ],
-                'ar' => [
-                    'replace' => [
-                        [
-                            'لا إعلانات.',
-                            'إعلانات تظهر دائمًا تحت كلمة «إعلان» ومنفصلة عن الأخبار، ولا يؤثر المعلنون في ما ننشره.',
-                        ],
-                        [
-                            'لا خدمات تحليل أو تتبّع. ونحصي عدد قراءات كل مادة على خادمنا نحن.',
-                            'لا خدمات تحليل خاصة بنا، فنحن نحصي عدد قراءات كل مادة على خادمنا. أما جوجل، التي تعرض بعض إعلاناتنا، فتستخدم ملفات تعريف الارتباط كما تشرح «سياسة الخصوصية».',
-                        ],
-                    ],
-                ],
+                'en' => ['replace' => [], 'remove' => [['No advertising.', 'All stories are free to read.']]],
+                'ar' => ['replace' => [], 'remove' => [['لا إعلانات.', 'قراءة جميع المواد مجانية.']]],
             ],
         ];
     }
@@ -163,6 +143,16 @@ if (! function_exists('sisi_adsense_pages_texts')) {
             }
         }
 
+        foreach ($text['remove'] ?? [] as [$gone]) {
+            $pattern = '~<li\b[^>]*>\s*(?:<p\b[^>]*>\s*)?'.sisi_adsense_pages_pattern($gone).'\s*(?:</p>\s*)?</li>\s*~u';
+            if (preg_match($pattern, $body) === 1) {
+                $body = (string) preg_replace($pattern, '', $body, 1);
+                $notes[] = "removed the \"{$gone}\" bullet";
+            } else {
+                $notes[] = "already there: no \"{$gone}\" bullet";
+            }
+        }
+
         return [$body, $notes];
     }
 
@@ -177,6 +167,9 @@ if (! function_exists('sisi_adsense_pages_texts')) {
         }
         foreach ($text['replace'] as [$old, $new]) {
             $body = str_replace('>'.$new.'<', '>'.$old.'<', $body);
+        }
+        foreach ($text['remove'] ?? [] as [$gone, $before]) {
+            $body = str_replace('<li>'.$before."</li>\n", '<li>'.$before."</li>\n<li>".$gone."</li>\n", $body);
         }
 
         return $body;

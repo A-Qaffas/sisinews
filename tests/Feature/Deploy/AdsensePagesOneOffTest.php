@@ -95,8 +95,9 @@ class AdsensePagesOneOffTest extends TestCase
 
         [$after, $notes] = sisi_adsense_pages_apply($body, 'about', 'en');
 
-        $this->assertStringContainsString('<li><p>Advertising, always labelled', $after);
-        $this->assertStringContainsString('CHECK BY HAND', $notes[1], 'the analytics bullet is not in this body');
+        $this->assertStringNotContainsString('advertising', $after);
+        $this->assertStringContainsString('All stories are free to read.', $after);
+        $this->assertStringContainsString('removed', $notes[0]);
         $this->assertSame($after, sisi_adsense_pages_apply($after, 'about', 'en')[0]);
     }
 
