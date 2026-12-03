@@ -165,7 +165,7 @@ Before installing, the server's code matched commit 68ded73. No migration.
 - Tables lost before this release cannot be restored (the old sanitizer removed them on save).
 - Checked on live: `/ar`, `/en`, a story page, `/admin/login` and `css/filament/filament/app.css` answer 200.
 
-## AdSense readiness and ad slots (branch feat/adsense, NOT deployed yet)
+## AdSense readiness and ad slots (live 2026-12-03)
 
 Why: since 2026-11-16 (patched on the server, recorded in commit 1d0364e) every page carried the AdSense loader for
 `ca-pub-6879600053373131` and `public/ads.txt` declared that id, but the live CSP (`script-src 'self'` + nonce) made
@@ -211,7 +211,7 @@ After deploying:
 Rollback: code as usual (step 3 with the previous tarball; it brings back the static `public/ads.txt`). Slots can be
 switched off in the panel at any time; to drop AdSense entirely set `ADSENSE_PUBLISHER_ID=` and `config:cache`.
 
-## Picture library (branch feat/image-library, not deployed yet)
+## Picture library (live 2026-12-03)
 
 Asked at the 2 Dec newsroom meeting: reuse pictures already on the site instead of uploading them again. Panel:
 Newsroom > **Picture library** (grid of thumbnails, search by caption/keyword, upload, edit caption, hide), and
@@ -258,7 +258,7 @@ folder is still a complete copy. Restore: `cp -a ~/sisi.news-backups/pics-<TS>/p
 Retention reads the date in the name. The old `sisi-files-*.tgz` age out by 16 Dec. Removed the same day: the partial
 `.sisi-files-20261128-1741.tgz.tmp` (470 MB) and the duplicate 21 Nov 22:32/23:02 backups.
 
-## Videos inside stories (branch feat/story-video-embeds, not deployed yet)
+## Videos inside stories (live 2026-12-03)
 
 Journalists put a video anywhere in a story: **Insert video** (film icon, next to the picture button) in the story
 editor, paste the link, **Insert**. The editor shows a video card (YouTube picture or the service's name, the link,
@@ -281,3 +281,14 @@ cannot show is refused in the dialog, in the panel's language, with what to past
 - **No migration.** Full release (PHP, Blade, lang and assets change). Then `php artisan cache:clear` is NOT needed
   (config/purify.php is unchanged). Privacy page: like the Live section, the owner may want a line saying that stories
   can contain videos from these services which load only after pressing play (not done here).
+
+## Release of 2026-12-03 (videos, picture library, AdSense)
+
+Full release `sisi-news-20261203-090615.tgz` (commit 5927086; previous `sisi-news-20261203-065958.tgz` kept in
+`~/sisi.news-uploads/`). Backup `sisi-db-20261203-0016.sql.gz` (server time) taken just before. Migration
+`create_media_table` ran; `sisi:media-backfill` added 1,990 pictures and made 84 of 85 missing thumbnails (one picture
+could not be read and shows full size). `deploy/one-off/2026-12-03-adsense-pages.php` ran (dry run first): privacy page
+got the "Advertising" section, the About page lost only its "No advertising" bullet (owner's decision: the About page
+says nothing about ads); Contact page created by `db:seed`. Checked after install: home, a story, /admin/login, the
+contact/privacy/about pages answer 200; `/ads.txt` serves the publisher line; the home CSP carries `'strict-dynamic'`
+and the Google hosts, and a browser reports no CSP violation for the AdSense loader. All ad slots are off.
