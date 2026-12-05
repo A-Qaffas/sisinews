@@ -10,6 +10,7 @@ use App\Enums\TranslationStatus;
 use App\Models\ArticleTranslation;
 use App\Models\User;
 use App\Support\Slugger;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -48,6 +49,23 @@ class EnglishEdition
             return 'skipped';
         }
 
+        // Publishing runs this right after the response while the cron command may pick the same story up: one runner
+        // per story at a time, or both translate and both insert the English row (duplicate article_id + locale).
+        $lock = Cache::lock('english-edition:'.$arabic->article_id, 300);
+        if (! $lock->get()) {
+            return 'being translated by another run';
+        }
+
+        try {
+            return $this->syncLocked($arabic);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /** @throws TranslationFailed */
+    private function syncLocked(ArticleTranslation $arabic): string
+    {
         $english = ArticleTranslation::query()
             ->where('article_id', $arabic->article_id)
             ->where('locale', Locale::En->value)
@@ -85,7 +103,13 @@ class EnglishEdition
 
         $created = $english === null;
 
-        DB::transaction(function () use (&$english, $arabic, $text, $source): void {
+        $made = DB::transaction(function () use (&$english, $arabic, $text, $source): bool {
+            // The translation took seconds: a run that does not hold the lock (an older release still running) may have
+            // made the row meanwhile. Its row stands; this run's text is dropped.
+            if ($english === null && ArticleTranslation::query()->where('article_id', $arabic->article_id)
+                ->where('locale', Locale::En->value)->lockForUpdate()->exists()) {
+                return false;
+            }
             $english ??= new ArticleTranslation(['article_id' => $arabic->article_id, 'locale' => Locale::En]);
 
             if ($text !== null) {
@@ -118,7 +142,13 @@ class EnglishEdition
                     $arabic->published_at?->isFuture() ? $arabic->published_at : null,
                 );
             }
+
+            return true;
         });
+
+        if (! $made) {
+            return 'made by another run';
+        }
 
         return $created ? 'translated and published' : 'translated again';
     }

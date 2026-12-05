@@ -15,6 +15,7 @@ use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -278,6 +279,36 @@ class AutoTranslationTest extends TestCase
 
         $this->assertSame(TranslationStatus::Archived, $this->englishOf($arabic)->status);
         Http::assertSentCount(1);
+    }
+
+    // --- two runners on one story (publication job + cron) -----------------------------------
+
+    public function test_a_story_another_run_is_translating_is_left_to_it(): void
+    {
+        $arabic = $this->publishedArabicWithoutEnglish('2026-11-20 08:00:00');
+        $lock = Cache::lock('english-edition:'.$arabic->article_id, 300);
+        $this->assertTrue($lock->get());
+
+        $this->assertSame('being translated by another run', app(EnglishEdition::class)->sync($arabic));
+        $this->assertNull($this->englishOf($arabic));
+        Http::assertNothingSent();
+
+        $lock->release();
+        $this->assertSame('translated and published', app(EnglishEdition::class)->sync($arabic));
+    }
+
+    public function test_an_english_row_made_while_this_run_was_translating_stands(): void
+    {
+        $arabic = $this->publishedArabicWithoutEnglish('2026-11-20 08:00:00');
+        // The other runner saves its English version while this one waits for the translation service.
+        Http::fake([self::GEMINI => function () use ($arabic) {
+            ArticleTranslation::factory()->create(['article_id' => $arabic->article_id, 'title' => 'The other run']);
+
+            return Http::response($this->geminiAnswer($this->english()));
+        }]);
+
+        $this->assertSame('made by another run', app(EnglishEdition::class)->sync($arabic));
+        $this->assertSame(['The other run'], ArticleTranslation::query()->where('article_id', $arabic->article_id)->where('locale', 'en')->pluck('title')->all());
     }
 
     // --- catching up (cron) -------------------------------------------------------------------
