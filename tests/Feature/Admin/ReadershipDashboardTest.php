@@ -111,13 +111,14 @@ class ReadershipDashboardTest extends AdminTestCase
         $this->daily($story['ar'], 70, 3);   // last 7 complete days
         $this->daily($story['en'], 30, 5);
         $this->daily($story['ar'], 50, 10);  // the 7 days before
+        $this->daily($story['ar'], 1, 20);   // history reaches back past the 7-day comparison, not the 30-day one
 
         $stats = collect(invade(Livewire::test(ReadershipStats::class)->instance())->getStats())
             ->mapWithKeys(fn ($stat) => [(string) $stat->getLabel() => [(string) $stat->getValue(), (string) $stat->getDescription()]]);
 
         $this->assertSame('120', $stats['Reads today'][0]);
         $this->assertSame(['100', '+100% vs. the 7 days before'], $stats['Reads, last 7 days']);
-        $this->assertSame('150', $stats['Reads, last 30 days'][0]);
+        $this->assertSame(['151', 'Comparison once 30 days of earlier reads exist'], $stats['Reads, last 30 days']);
         $this->assertSame(['—', 'Counting starts with the first visit after this update'], $stats['Visitors today']);
         $this->assertSame('—', $stats['Visitors, last 7 days'][0]);
 

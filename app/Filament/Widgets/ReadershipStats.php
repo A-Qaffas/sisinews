@@ -60,6 +60,13 @@ class ReadershipStats extends StatsOverviewWidget
         $stat = Stat::make(__('Reads, last :days days', ['days' => $days]), number_format($current))
             ->icon(Heroicon::OutlinedChartBar);
 
+        // Reads were first counted on 2026-11-22: a comparison against a period that started before the first counted
+        // day would be against a partly empty period (+500000% or a fake drop), so it waits until the history is there.
+        $firstRead = \Illuminate\Support\Facades\Cache::remember('analytics:first-read-day', 3600, fn () => \Illuminate\Support\Facades\DB::table('article_daily_views')->min('day'));
+        if ($firstRead === null || $firstRead > SiteDay::daysAgo(2 * $days)) {
+            return $stat->description(__('Comparison once :days days of earlier reads exist', ['days' => $days]));
+        }
+
         return $this->compare($stat, $current, $previous, __('vs. the :days days before', ['days' => $days]));
     }
 
