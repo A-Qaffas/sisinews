@@ -140,13 +140,18 @@ final class SiteAnalytics
             ->all());
     }
 
-    /** @return list<array{name: string, reads: int}> writers (story authors) by reads on the last $days days */
-    public function topWriters(int $days, int $limit = 8): array
+    /**
+     * @return list<array{name: string, reads: int}> writers (story authors) by reads on the last $days days, named as
+     * the site names them in $nameIn (User::displayName(): the Arabic name when there is one, else the Latin one)
+     */
+    public function topWriters(int $days, Locale $nameIn = Locale::En, int $limit = 8): array
     {
-        return $this->cached("top-writers:{$days}:{$limit}", fn () => $this->readsOfStories($days)
+        $name = $nameIn === Locale::Ar ? "MAX(COALESCE(NULLIF(u.name_ar, ''), u.name))" : 'MAX(u.name)';
+
+        return $this->cached("top-writers:{$days}:{$nameIn->value}:{$limit}", fn () => $this->readsOfStories($days)
             ->leftJoin('users as u', 'u.id', '=', 'a.author_id')
             ->groupBy('a.author_id')
-            ->selectRaw('MAX(u.name) as name, SUM(v.views) as total')
+            ->selectRaw($name.' as name, SUM(v.views) as total')
             ->orderByRaw('SUM(v.views) DESC')
             ->orderBy('a.author_id')
             ->limit($limit)

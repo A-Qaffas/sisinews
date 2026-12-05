@@ -33,7 +33,7 @@ class TopSectionsAndWriters extends Widget
             'periods' => [7 => __('Last 7 days'), 30 => __('Last 30 days')],
             'lists' => [
                 __('Top sections') => $analytics->topCategories($this->days, Locale::current()),
-                __('Top writers') => $analytics->topWriters($this->days),
+                __('Top writers') => $analytics->topWriters($this->days, Locale::current()),
             ],
         ];
     }

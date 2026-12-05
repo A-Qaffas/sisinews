@@ -13,6 +13,7 @@ use App\Models\Article;
 use App\Models\ArticleTranslation;
 use App\Models\User;
 use App\Services\MostRead;
+use App\Services\SiteAnalytics;
 use App\Support\SiteDay;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -195,6 +196,17 @@ class ReadershipDashboardTest extends AdminTestCase
         $sections = invade($widget->instance())->getViewData()['lists']['Top sections'];
         $this->assertCount(2, $sections);
         $this->assertSame(25, $sections[0]['reads']);
+    }
+
+    public function test_writers_carry_their_arabic_names_in_an_arabic_panel(): void
+    {
+        $named = User::factory()->journalist()->create(['name' => 'Hadeer Ahmed', 'name_ar' => 'هدير أحمد']);
+        $latinOnly = User::factory()->journalist()->create(['name' => 'Latin Only', 'name_ar' => null]);
+        $this->daily($this->bilingual('A', 24 * 5, $named)['ar'], 9, 1);
+        $this->daily($this->bilingual('B', 24 * 5, $latinOnly)['ar'], 4, 1);
+
+        $this->assertSame(['هدير أحمد', 'Latin Only'], array_column(app(SiteAnalytics::class)->topWriters(7, Locale::Ar), 'name'));
+        $this->assertSame(['Hadeer Ahmed', 'Latin Only'], array_column(app(SiteAnalytics::class)->topWriters(7, Locale::En), 'name'));
     }
 
     public function test_the_dashboard_renders_every_readership_widget_for_an_admin(): void

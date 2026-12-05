@@ -49,7 +49,7 @@
                                     </td>
                                 @endforeach
                                 <td class="sisi-num">
-                                    <x-filament::badge color="gray" :icon="Heroicon::OutlinedEye" title="{{ number_format($story['total']) }}">{{ $story['short'] }}</x-filament::badge>
+                                    <strong>{{ number_format($story['total']) }}</strong>
                                 </td>
                             </tr>
                         @endforeach
