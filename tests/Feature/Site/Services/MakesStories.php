@@ -5,6 +5,7 @@ namespace Tests\Feature\Site\Services;
 use App\Enums\Locale;
 use App\Models\Article;
 use App\Models\ArticleTranslation;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /** Builders shared by the public home and service tests. Not a test case itself. */
@@ -30,6 +31,16 @@ trait MakesStories
         ]);
         // ViewCounter keeps the running total in step with the daily rows; so does this helper.
         DB::table('article_translations')->where('id', $translation->id)->increment('view_count', $views);
+    }
+
+    /** Reads in the UTC hour bucket that contains $at (now by default), as ViewCounter writes them. */
+    protected function addHourlyViews(ArticleTranslation $translation, int $views, ?\DateTimeInterface $at = null): void
+    {
+        DB::table('article_hourly_views')->insert([
+            'article_translation_id' => $translation->id,
+            'hour' => CarbonImmutable::instance($at ?? now())->utc()->startOfHour()->toDateTimeString(),
+            'views' => $views,
+        ]);
     }
 
     /** Every public cache lifetime to zero so one test never sees another request's cached lists. */

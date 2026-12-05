@@ -18,3 +18,6 @@ Artisan::command('inspire', function () {
 Schedule::command('sisi:info-bar --only=weather')->cron('7,37 * * * *')->withoutOverlapping(10);
 Schedule::command('sisi:info-bar --only=rate')->cron('13 */4 * * *')->withoutOverlapping(10);
 Schedule::command('sisi:info-bar --only=gold')->cron('3,33 * * * *')->withoutOverlapping(10);
+
+// Readership tables: hourly read buckets older than 8 days, visitor hashes older than yesterday (deploy/README.md, "Readership").
+Schedule::command('sisi:prune-analytics')->dailyAt('03:17')->withoutOverlapping(10);

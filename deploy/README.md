@@ -260,7 +260,7 @@ caption, same lock as the hero. Empty = English shows the shared hero exactly as
 
 Newsroom requests (as on masrawy.com / elbalad.news):
 - **Read counts are no longer shown to readers** (cards, latest-news timeline, story byline). `view_count` is still
-  counted; Most Read, the panel's story list (views column) and the dashboard's most-read widget are unchanged.
+  counted; the panel's story list (views column) is unchanged (Most Read and the dashboard: see "Readership" below).
 - **Info items in the existing top bar** above the logo, beside the date: gold 21K first and in gold (24K and 18K beside
   it from `xl` up, all three in its tooltip) with its update time, the dollar in pounds, Cairo weather (temperature +
   icon). On phones: day and month, gold, dollar, weather; what does not fit scrolls sideways inside the bar.
@@ -303,6 +303,43 @@ after 24 hours unless the newsroom types it in Site settings.
 
 Rollback: re-install the previous tarball; the stored `info_*`, `gold_*`, `usd_egp_*` settings rows are ignored by the
 old code (and the cron line then only runs nothing).
+
+## Readership: rolling 24-hour Most Read, visitors, dashboard (branch feature/analytics, not deployed yet)
+
+Owner's plan of 2026-12-05 (BBC/Guardian rolling Most Read, NYT-style day/week/month lists):
+- **Most Read on the site** (home sidebar, story page) now ranks by reads in the **rolling last 24 hours** among stories
+  **published in the last 3 days**, per language, visible only, top 5, cached 5 minutes (`site.cache.most_read`). Before
+  it summed calendar days for stories published in the last 24 hours. One ranking, `App\Services\ReadRanking`, serves
+  the site (`App\Services\MostRead`) and the dashboard, so both always show the same list.
+- **Transition:** the 24 hours come from a new hourly table that starts empty at deploy. Until it holds a bucket older
+  than the 24-hour window (about one day after the deploy), the ranking uses the daily rows of today and yesterday
+  (Cairo days) instead; it switches by itself.
+- **Daily read rows are now Cairo days** (`article_daily_views.day`; before: UTC dates). Older rows keep their UTC
+  dates; the deploy day may hold up to 2 hours of the next/previous day. `view_count` is unchanged.
+- **Visitors** (cookieless): `App\Http\Middleware\CountSiteTraffic` on the public `/{locale}` pages counts a page view per
+  HTML page served with status 200 (GET only; no bots, no signed-in staff, no feeds, redirects, 404s, admin or assets)
+  and one visitor per person per Cairo day, recognised by `hash_hmac(sha256, IP + user agent, APP_KEY + date)`. The
+  salt changes daily and is never stored: no IP, no user agent, no cookie. Two small queries per page; a failure is
+  logged, never shown. **Visitor numbers start at the deploy**; multi-day visitor figures are sums of daily visitors.
+  Pages are not cached in front of PHP (no-cache, no page cache in `.htaccess`), so every view is seen. If a CDN or
+  proxy is ever put in front (docs/ROADMAP.md), `$request->ip()` must be the visitor's (trusted proxies) and cached
+  pages would no longer be counted.
+- **Dashboard** (every panel user, like the old widget): Readership cards (reads today vs yesterday by the same hour,
+  reads over the last 7 and 30 complete days vs the period before, visitors today and over the last 7 days; "—" and
+  "Counted from <date>" until visits exist), a 30-day reads chart (Arabic/English), a visitors and page views chart
+  (from the deploy day), Most Read with tabs "Last 24 hours" (exactly the site's lists, merged by story, with each
+  language's place) / "Last 7 days" / "Last 30 days" (stories published in the period, by reads in the period, Arabic,
+  English and total reads), and top sections and writers for 7 or 30 days. Aggregated in SQL, cached 5 minutes
+  (`site.cache.analytics`). All dates are Cairo days.
+- **Migration** `2026_12_05_100000_create_readership_tables` (additive, no backfill):
+  `article_hourly_views` (translation, UTC hour, views), `site_daily_traffic` (Cairo day, locale, page views, visitors;
+  kept for good), `site_daily_visitors` (Cairo day, hash). Rollback: `php artisan migrate:rollback --step=1` BEFORE
+  re-installing the previous tarball (the old code ignores the tables if they stay).
+- **Scheduled** (the `schedule:run` cron line, see "Top info bar" above): `sisi:prune-analytics` daily at 03:17 UTC
+  deletes hourly buckets older than 8 days and visitor hashes older than yesterday. `php artisan schedule:list` shows it.
+- Full release (PHP, Blade, `lang/`, `routes/`, `bootstrap/app.php`, `config/site.php`), then `php artisan migrate --force`
+  and `php artisan config:cache`. Between the code sync and `migrate` the home and story pages answer 500 (Most Read
+  reads the new hourly table; the counters only log their failure), so run `migrate` right after the sync.
 
 ## Rollback
 

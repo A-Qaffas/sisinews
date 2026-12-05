@@ -212,7 +212,8 @@ class PagePageTest extends TestCase
         $many = $this->queries('/en/page/about');
 
         $this->assertSame($few, $many);
-        $this->assertLessThanOrEqual(8, $many);
+        // 8 for the page itself + 2 for the site traffic counter (App\Http\Middleware\CountSiteTraffic).
+        $this->assertLessThanOrEqual(10, $many);
     }
 
     public function test_the_locale_enum_is_cast_on_both_models(): void

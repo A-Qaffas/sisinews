@@ -6,6 +6,8 @@ use App\Enums\Locale;
 use App\Enums\TranslationStatus;
 use App\Models\ArticleTranslation;
 use App\Services\ViewCounter;
+use App\Support\SiteDay;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Session\ArraySessionHandler;
@@ -54,7 +56,25 @@ class ViewCounterTest extends TestCase
 
         $row = DB::table('article_daily_views')->where('article_translation_id', $t->id)->first();
         $this->assertSame(1, (int) $row->views);
-        $this->assertSame(now()->toDateString(), $row->day);
+        $this->assertSame(SiteDay::today(), $row->day, 'daily rows are Cairo days');
+    }
+
+    public function test_it_also_counts_the_read_in_the_current_utc_hour_bucket(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-05 21:40', 'UTC')); // 23:40 in Cairo (UTC+2 in winter)
+        $t = $this->makeStory(Locale::En);
+
+        $this->counter()->record($t, $this->request($this->newSession()));
+        $this->counter()->record($t, $this->request($this->newSession()));
+        $this->travelTo(Carbon::parse('2026-12-05 22:05', 'UTC'));
+        $this->counter()->record($t, $this->request($this->newSession()));
+
+        $hours = DB::table('article_hourly_views')->where('article_translation_id', $t->id)->orderBy('hour')->get();
+        $this->assertSame([2, 1], $hours->pluck('views')->map(fn ($v) => (int) $v)->all());
+        $this->assertSame(now()->toDateString().' 21:00:00', substr((string) $hours[0]->hour, 0, 19));
+        $this->assertSame(now()->toDateString().' 22:00:00', substr((string) $hours[1]->hour, 0, 19));
+        // 22:05 UTC is already tomorrow in Cairo, so the daily rows split where the hourly ones do.
+        $this->assertSame(2, DB::table('article_daily_views')->where('article_translation_id', $t->id)->count());
     }
 
     public function test_the_same_session_counts_a_story_only_once(): void

@@ -277,4 +277,32 @@
         gap: 0.5rem;
     }
 
+    /*
+     * Dashboard readership widgets (MostReadStories, TopSectionsAndWriters). The panel ships Filament's own CSS only,
+     * without Tailwind utilities, so these widgets are styled here.
+     */
+    .sisi-tabs-gap { margin-bottom: 0.75rem; }
+    .sisi-scroll { overflow-x: auto; }
+    .sisi-empty { font-size: 0.875rem; color: var(--gray-500); }
+    .sisi-reads-table { width: 100%; font-size: 0.875rem; border-collapse: collapse; }
+    .sisi-reads-table th { padding: 0.25rem 0.5rem; font-size: 0.75rem; font-weight: 500; color: var(--gray-500); text-align: end; }
+    .sisi-reads-table th.sisi-story { text-align: start; }
+    .sisi-reads-table td { padding: 0.5rem; border-top: 1px solid rgb(0 0 0 / 0.06); vertical-align: middle; }
+    .dark .sisi-reads-table td { border-top-color: rgb(255 255 255 / 0.06); }
+    .sisi-reads-table .sisi-place { width: 1.5rem; text-align: center; font-weight: 700; color: var(--gray-400); }
+    .sisi-reads-table .sisi-title { width: 100%; max-width: 0; }
+    .sisi-reads-table .sisi-title > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sisi-reads-table a:hover { text-decoration: underline; }
+    .sisi-num { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .sisi-muted { font-size: 0.75rem; color: var(--gray-400); }
+    .sisi-two-cols { display: grid; gap: 1.5rem; }
+    @media (min-width: 48rem) { .sisi-two-cols { grid-template-columns: 1fr 1fr; } }
+    .sisi-list-heading { margin-bottom: 0.5rem; font-size: 0.875rem; font-weight: 600; }
+    .sisi-bar-list > li { margin-bottom: 0.5rem; font-size: 0.875rem; }
+    .sisi-bar-row { display: flex; justify-content: space-between; gap: 0.75rem; }
+    .sisi-bar-row > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sisi-bar { height: 0.375rem; margin-top: 0.25rem; border-radius: 0.25rem; background: rgb(0 0 0 / 0.06); }
+    .dark .sisi-bar { background: rgb(255 255 255 / 0.06); }
+    .sisi-bar > div { height: 100%; border-radius: inherit; background: var(--primary-500); }
+
 </style>

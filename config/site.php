@@ -86,7 +86,10 @@ return [
         // Breaking-news bar: also dropped whenever a flag or a status changes, and the end time is re-checked on every page.
         'breaking' => 60,
         'navigation' => 60,
+        // Most Read (site and dashboard share the ranking, App\Services\ReadRanking).
         'most_read' => 300,
+        // Dashboard readership numbers, charts and the 7/30-day lists.
+        'analytics' => 300,
         // Live-now strip and the nav dot: short so a broadcast that ended stops showing as live within a minute.
         'live' => 30,
         // Site settings (masthead names): dropped on every save, so this long lifetime is only a safety net.

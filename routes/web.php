@@ -44,7 +44,8 @@ Route::post('/newsletter/unsubscribe/{token}', [NewsletterController::class, 'co
 
 Route::prefix('{locale}')
     ->where(['locale' => 'ar|en'])
-    ->middleware('locale')
+    // traffic: page views and daily visitors for the dashboard (App\Http\Middleware\CountSiteTraffic).
+    ->middleware(['locale', 'traffic'])
     ->group(function () {
         Route::get('/', HomeController::class)->name('home');
         Route::get('/category/{slug}', CategoryController::class)->name('category');

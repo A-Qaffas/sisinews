@@ -101,7 +101,7 @@ app/Editorial/            EditorialWorkflow, Transition (the only place status c
 app/Enums/                Locale, Role, TranslationStatus, LiveProvider, LiveStatus
 app/Models/               Article, ArticleTranslation, Category, Tag, User, Page, Governorate, LiveStream, ...
 app/Policies/             who may act on stories and language versions
-app/Services/             Most Read, breaking ticker, view counter, story queries, LiveBroadcasts (Live page, live strip, menu dot)
+app/Services/             Most Read (ReadRanking: rolling 24 h), dashboard analytics, breaking ticker, view counter, story queries, LiveBroadcasts (Live page, live strip, menu dot)
 app/Support/              Slugger, HtmlSanitizer, hero image processing, SEO helpers
 app/Http/                 public controllers (Controllers/Site), middleware, requests
 app/Filament/             the /admin CMS (resources, pages, widgets)
