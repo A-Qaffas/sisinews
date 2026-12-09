@@ -45,7 +45,9 @@ Route::post('/newsletter/unsubscribe/{token}', [NewsletterController::class, 'co
 Route::prefix('{locale}')
     ->where(['locale' => 'ar|en'])
     // traffic: page views and daily visitors for the dashboard (App\Http\Middleware\CountSiteTraffic).
-    ->middleware(['locale', 'traffic'])
+    // page-cache: anonymous readers get a saved copy of the page (App\Http\Middleware\CachePublicPages); it sits
+    // inside traffic so cached pages are still counted.
+    ->middleware(['locale', 'traffic', 'page-cache'])
     ->group(function () {
         Route::get('/', HomeController::class)->name('home');
         Route::get('/category/{slug}', CategoryController::class)->name('category');

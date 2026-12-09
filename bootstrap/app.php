@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\CachePublicPages;
 use App\Http\Middleware\CountSiteTraffic;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
@@ -15,7 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->alias(['locale' => SetLocale::class, 'traffic' => CountSiteTraffic::class]);
+        $middleware->alias(['locale' => SetLocale::class, 'traffic' => CountSiteTraffic::class, 'page-cache' => CachePublicPages::class]);
         // Global (not the web group) so URLs that match no route, such as scanner 404s, carry the headers too.
         // The middleware itself skips /admin, /livewire* and /filament/*, whose UI needs inline scripts.
         $middleware->append(SecurityHeaders::class);

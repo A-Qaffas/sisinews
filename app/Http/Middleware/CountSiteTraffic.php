@@ -21,7 +21,8 @@ use Throwable;
  * the next. Two queries per page: an insert-ignore of today's hash (new visitor or not) and an upsert of today's
  * counter row. No cookie is set. A failure is reported, never thrown into the page.
  *
- * There is no full-page cache in PHP or in .htaccess (pages are sent with no-cache), so every page view reaches here.
+ * Pages served from the page cache (App\Http\Middleware\CachePublicPages, which runs inside this one) are counted
+ * too; nothing caches pages before PHP (they are sent with no-cache), so every page view reaches here.
  */
 class CountSiteTraffic
 {

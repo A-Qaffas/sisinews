@@ -66,6 +66,7 @@ class ArticleController extends Controller
 
         if (! $preview) {
             $this->views->record($translation, $request);
+            $request->attributes->set(ViewCounter::TRANSLATION_ATTRIBUTE, (int) $translation->getKey());
         }
 
         // Videos in the body become click-to-play players; the page's CSP then allows exactly their player hosts.

@@ -395,3 +395,26 @@ got the "Advertising" section, the About page lost only its "No advertising" bul
 says nothing about ads); Contact page created by `db:seed`. Checked after install: home, a story, /admin/login, the
 contact/privacy/about pages answer 200; `/ads.txt` serves the publisher line; the home CSP carries `'strict-dynamic'`
 and the Google hosts, and a browser reports no CSP violation for the AdSense loader. All ad slots are off.
+
+## Page cache for readers (branch perf/page-cache, 2026-12-09)
+
+Why: on 8 Dec 2026, 20:00-21:00 UTC (22:00-23:00 Cairo), one English story shared on Facebook brought ~4,600 reads in an
+hour (normal: ~300). Every read rebuilt the page (about 15 queries + Blade), the hosting account hit its CPU/process
+limit and the host answered "Resource Limit Is Reached" / 503 to sisi.news AND the other sites on the account.
+`laravel.log` shows nothing for that hour: the host refused the requests before PHP.
+
+What: `App\Http\Middleware\CachePublicPages` (alias `page-cache`, on the `{locale}` group inside `traffic`) keeps the
+HTML of home, section, tag, story, writer, static and live pages in `storage/framework/page-cache/` (one file per URL,
+`App\Support\PageCache`) for anonymous readers. Response header `X-Page-Cache: HIT | MISS | STALE`.
+- Fresh for `PAGE_CACHE_TTL` seconds (default 120). Saving/deleting any reader-visible model (story, translation,
+  section, tag, page, live stream, setting, picture, user) empties the cache at once (a "generation" file).
+- While one request rebuilds a page, other readers get the previous copy (up to 10 min old) instead of piling up.
+- Still counted on a cached page: page views, daily visitors, story reads (the middleware records the read).
+- Per reader on every hit: the newsletter form's CSRF token and the CSP nonce (stored as placeholders).
+- Tracking tags (`?fbclid=` that Facebook adds to every shared link, `utm_*`, `gclid`, ...) are left out of the cache
+  key, so readers coming from a share get the cached page.
+- Never cached: signed-in staff, a request with flashed data (newsletter message, form errors), other query strings
+  than `?page=` / `?g=`, search, feeds, non-200 or `no-store` answers.
+- `sisi:prune-page-cache` (hourly at :23 via schedule:run) deletes pages not rebuilt in the last hour (file-count
+  limit of the account); `--all` empties it.
+- Off switch without a deploy: `PAGE_CACHE=false` in `~/sisi.news/.env`, then `php artisan config:cache`.

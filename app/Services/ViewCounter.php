@@ -20,6 +20,9 @@ final class ViewCounter
     /** Obvious crawlers and link-preview fetchers (matched case-insensitively in the user agent). */
     public const BOT_MARKERS = ['bot', 'crawl', 'spider', 'slurp', 'preview'];
 
+    /** The story page stores the translation id here, so App\Http\Middleware\CachePublicPages can count a cached read. */
+    public const TRANSLATION_ATTRIBUTE = 'sisi.story.translation';
+
     private const SESSION_KEY = 'viewed_translations';
 
     /** Bounds the session payload for a reader who opens hundreds of stories. */

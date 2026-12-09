@@ -22,6 +22,19 @@ return [
     'theme_color' => '#162938',
 
     /**
+     * Whole-page cache for anonymous readers (App\Support\PageCache, App\Http\Middleware\CachePublicPages).
+     * ttl: seconds a page is served without a rebuild (an editor's save shows at once anyway; this bounds Most Read,
+     * the info bar and scheduled publications). stale: seconds an old copy may still go to other readers while one
+     * request rebuilds it. Off in the test suite (phpunit.xml).
+     */
+    'page_cache' => [
+        'enabled' => (bool) env('PAGE_CACHE', true),
+        'ttl' => (int) env('PAGE_CACHE_TTL', 120),
+        'stale' => 600,
+        'path' => storage_path('framework/page-cache'),
+    ],
+
+    /**
      * Sections shown in the header bar (computers and tablets), in the panel's order; the rest wait under "More", as
      * Egyptian news sites do. Phones list every section in the menu panel.
      */
