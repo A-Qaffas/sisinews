@@ -23,7 +23,7 @@ class CategoryController extends Controller
             ->where('locale', $locale->value)
             ->where('slug', $slug)
             ->with('category.translations')
-            ->first();
+            ->first() ?? $this->bySpellingVariant($locale, $slug);
 
         abort_if($category === null, 404);
 
@@ -52,6 +52,27 @@ class CategoryController extends Controller
             // hreflang describes the section as a whole, so only its first page carries it.
             'alternates' => $page === 1 && $otherUrl ? $this->alternates($locale, $url, $otherUrl) : [],
         ]);
+    }
+
+    /**
+     * An Arabic section slug whose spelling was corrected (ه/ة, ى/ي, hamza forms) keeps its old links:
+     * the old spelling finds the section here and the check above 301s it to the current slug.
+     */
+    private function bySpellingVariant(Locale $locale, string $slug): ?CategoryTranslation
+    {
+        $wanted = self::spellingKey($slug);
+        $matches = CategoryTranslation::query()
+            ->where('locale', $locale->value)
+            ->with('category.translations')
+            ->get()
+            ->filter(fn (CategoryTranslation $row) => self::spellingKey($row->slug) === $wanted);
+
+        return $matches->count() === 1 ? $matches->first() : null;
+    }
+
+    private static function spellingKey(string $slug): string
+    {
+        return strtr(mb_strtolower($slug), ['ة' => 'ه', 'ى' => 'ي', 'أ' => 'ا', 'إ' => 'ا', 'آ' => 'ا']);
     }
 
     /** @return array<string, string> hreflang => URL, with x-default on the Arabic edition */

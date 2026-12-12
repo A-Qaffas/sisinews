@@ -196,4 +196,15 @@ class CategoryPageTest extends TestCase
 
         $this->assertSame($few, count(DB::getQueryLog()), 'listing queries are eager-loaded, not per story');
     }
+
+    public function test_an_old_arabic_spelling_of_a_section_slug_redirects_to_the_corrected_one(): void
+    {
+        $category = Category::factory()->create();
+        $category->translate(Locale::Ar)->update(['slug' => 'نبض-السعودية']);
+
+        $this->get('/ar/category/نبض-السعوديه')
+            ->assertStatus(301)
+            ->assertRedirect(route('category', ['locale' => 'ar', 'slug' => 'نبض-السعودية']));
+        $this->get('/ar/category/نبض-الكويت')->assertNotFound();
+    }
 }
