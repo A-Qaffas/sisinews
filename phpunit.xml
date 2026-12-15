@@ -32,6 +32,8 @@
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="PAGE_CACHE" value="false"/>
+        <env name="SITE_INDEX_ENGLISH" value="true"/>
+        <env name="SITE_NAV_MIN_STORIES" value="0"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>

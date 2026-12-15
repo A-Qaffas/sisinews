@@ -35,7 +35,37 @@ class SitemapController extends Controller
     /** @return list<array{loc: string, lastmod: string|null, alternates: array<string, string>}> */
     private function entries(): array
     {
-        return [...$this->homePages(), ...$this->livePages(), ...$this->categoryPages(), ...$this->staticPages(), ...$this->articlePages()];
+        $entries = [...$this->homePages(), ...$this->livePages(), ...$this->categoryPages(), ...$this->staticPages(), ...$this->articlePages()];
+
+        return $this->indexableOnly($entries);
+    }
+
+    /**
+     * Drops the URLs of an edition kept out of search (config site.index_english) and its hreflang alternates;
+     * a URL left with a single language lists no alternates at all.
+     *
+     * @param  list<array{loc: string, lastmod: string|null, alternates: array<string, string>}>  $entries
+     * @return list<array{loc: string, lastmod: string|null, alternates: array<string, string>}>
+     */
+    private function indexableOnly(array $entries): array
+    {
+        $hidden = array_values(array_map(fn (Locale $l) => $l->value, array_filter(Locale::cases(), fn (Locale $l) => ! $l->indexable())));
+        if ($hidden === []) {
+            return $entries;
+        }
+
+        $localeOf = fn (string $url) => explode('/', trim((string) parse_url($url, PHP_URL_PATH), '/'))[0];
+        $kept = [];
+        foreach ($entries as $entry) {
+            if (in_array($localeOf($entry['loc']), $hidden, true)) {
+                continue;
+            }
+            $alternates = array_filter($entry['alternates'], fn (string $href, string $lang) => $lang !== 'x-default' && ! in_array($lang, $hidden, true), ARRAY_FILTER_USE_BOTH);
+            $entry['alternates'] = count($alternates) > 1 ? $this->withDefault($alternates) : [];
+            $kept[] = $entry;
+        }
+
+        return $kept;
     }
 
     /** The Live page in both languages (the governorate filters are views of it, not separate pages to list). */

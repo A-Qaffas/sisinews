@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Site;
 
+use App\Enums\Locale;
 use App\Http\Controllers\Controller;
 use App\Models\ArticleTranslation;
 use App\Support\CanonicalHost;
@@ -41,6 +42,7 @@ class NewsSitemapController extends Controller
         return ArticleTranslation::query()
             ->select(['id', 'article_id', 'locale', 'slug', 'title', 'published_at'])
             ->visible()
+            ->whereIn('locale', array_map(fn (Locale $l) => $l->value, array_filter(Locale::cases(), fn (Locale $l) => $l->indexable())))
             ->whereHas('article')
             ->where('published_at', '>=', now()->subHours(self::WINDOW_HOURS))
             ->orderByDesc('published_at')

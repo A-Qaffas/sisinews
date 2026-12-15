@@ -418,3 +418,19 @@ HTML of home, section, tag, story, writer, static and live pages in `storage/fra
 - `sisi:prune-page-cache` (hourly at :23 via schedule:run) deletes pages not rebuilt in the last hour (file-count
   limit of the account); `--all` empties it.
 - Off switch without a deploy: `PAGE_CACHE=false` in `~/sisi.news/.env`, then `php artisan config:cache`.
+
+## AdSense review settings (TEMPORARY, live 2026-12-15) — revert later
+
+AdSense rejected the site for "low-value content" (2026-12). Two switches in `config/site.php` keep the weakest
+content out of Google's review. Their code defaults ARE the temporary state, so the live `.env` needs nothing now:
+
+- `SITE_INDEX_ENGLISH` (default `false`): every English page carries `<meta name="robots" content="noindex, follow">`
+  (and therefore no AdSense loader), and English URLs leave `/sitemap.xml` (hreflang included) and `/news-sitemap.xml`.
+  Readers can still open the English edition.
+- `SITE_NAV_MIN_STORIES` (default `10`): a section with fewer visible stories in that language stays out of the
+  header/footer navigation (`App\Services\SiteNavigation`). Its page still works; it reappears by itself once it has enough.
+
+**To revert** (owner's decision, after the AdSense approval): add to `~/sisi.news/.env`
+`SITE_INDEX_ENGLISH=true` and `SITE_NAV_MIN_STORIES=0`, then `php artisan config:cache` and
+`php artisan sisi:prune-page-cache --all`. Later, a code change can make those values the defaults again.
+The test suite runs with the reverted values (`phpunit.xml`); `AdsenseReviewSettingsTest` covers both switches.

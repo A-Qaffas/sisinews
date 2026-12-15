@@ -42,6 +42,12 @@ enum Locale: string
         return $this === self::Ar ? 'العربية' : 'English';
     }
 
+    /** Whether search engines may index this edition (config site.index_english; Arabic always). */
+    public function indexable(): bool
+    {
+        return $this === self::default() || (bool) config('site.index_english');
+    }
+
     public function other(): self
     {
         return $this === self::Ar ? self::En : self::Ar;

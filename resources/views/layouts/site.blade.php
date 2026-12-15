@@ -32,6 +32,9 @@
     // Every other page lets Google show a large image preview, which Discover needs to feature a story.
     $headStack = $__env->yieldPushContent('head');
     $ownRobots = str_contains($headStack, 'name="robots"');
+    // An edition kept out of search (config site.index_english) is noindex everywhere, and therefore carries no ads either.
+    $editionNoindex = ! $minimal && ! $ownRobots && ! $locale->indexable();
+    $ownRobots = $ownRobots || $editionNoindex;
     // Google AdSense loader: only on pages that opt in (real content) and never on noindex or error pages, so neither
     // Auto ads nor a slot can put an ad on a page without content. Printing it widens the CSP of this response only.
     $adsClient = ($minimal || $ownRobots || trim($__env->yieldContent('ads')) !== 'on') ? null : \App\Support\Ads::client();
@@ -56,9 +59,11 @@
         @fonts($fontAliases)
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     @endif
-    @unless ($minimal || $ownRobots)
+    @if ($editionNoindex)
+        <meta name="robots" content="noindex, follow">
+    @elseif (! ($minimal || $ownRobots))
         <meta name="robots" content="max-image-preview:large">
-    @endunless
+    @endif
     {!! $headStack !!}
     @if ($adsClient !== null)
         <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ $adsClient }}" crossorigin="anonymous" nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}"></script>

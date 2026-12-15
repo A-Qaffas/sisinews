@@ -41,6 +41,15 @@ return [
     'nav_sections_in_bar' => 6,
 
     /**
+     * TEMPORARY for the Google AdSense re-review (Dec 2026, see deploy/README.md "AdSense review settings").
+     * index_english=false: English pages carry noindex and leave both sitemaps (machine translations count as
+     * low-value content). nav_min_stories: a section with fewer visible stories in that language stays out of the
+     * header/footer navigation (its page still works). Revert in .env: SITE_INDEX_ENGLISH=true, SITE_NAV_MIN_STORIES=0.
+     */
+    'index_english' => (bool) env('SITE_INDEX_ENGLISH', false),
+    'nav_min_stories' => (int) env('SITE_NAV_MIN_STORIES', 10),
+
+    /**
      * The staff panel's language for anyone who has not picked one (the user menu and the profile page switch it).
      * Arabic: most of the newsroom does not read English. The test suite runs the panel in English (phpunit.xml).
      */
