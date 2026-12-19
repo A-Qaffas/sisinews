@@ -65,6 +65,19 @@
     RewriteRule (^|/)\.(?!well-known(/|$)) - [F,L]
 </IfModule>
 
+# --- Crawlers that overloaded the shared hosting account -------------------------------------
+#
+# 19 Dec 2026: ExaSearchBot alone sent ~3,000 page requests an hour (61% of the day's traffic) and the
+# account (1 vCPU, shared by five sites) answered 503 to everyone. These SEO/AI-index crawlers bring
+# no readers, so they get a cheap 403 before Laravel starts. robots.txt stays readable for them and
+# says the same. Google, Bing, Facebook, ChatGPT and other crawlers are NOT in this list.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{REQUEST_URI} !^/robots\.txt$
+    RewriteCond %{HTTP_USER_AGENT} (ExaSearchBot|DotBot|SemrushBot|ShapBot|AhrefsBot|MJ12bot|BLEXBot|DataForSeoBot|PetalBot|serpstatbot|Barkrowler) [NC]
+    RewriteRule ^ - [F,L]
+</IfModule>
+
 # --- Compression -----------------------------------------------------------------------------
 
 <IfModule mod_deflate.c>
