@@ -341,6 +341,24 @@ Owner's plan of 2026-12-05 (BBC/Guardian rolling Most Read, NYT-style day/week/m
   and `php artisan config:cache`. Between the code sync and `migrate` the home and story pages answer 500 (Most Read
   reads the new hourly table; the counters only log their failure), so run `migrate` right after the sync.
 
+## Matches card on the home page (live 2026-12-30)
+
+The owner asked for football matches in the place of "أهم الأخبار" beside the slider, with ESPN as the source.
+- Code: `App\Services\MatchFeed` (the only code that calls ESPN), `App\Services\MatchCard` (what is printed),
+  `App\Support\Matches\Teams` (Arabic team names by ESPN id), `php artisan sisi:matches [--live]`.
+- Today's matches (Cairo day) or the next day that has any, five at most: Egyptian sides, then the big clubs, then the
+  order of `MatchFeed::LEAGUES`. With nothing fresh to show, the top stories come back in the same place.
+- ESPN's endpoint is undocumented and may change without notice. **It has no Egyptian league** (`egy.1` answers 400):
+  Egyptian clubs appear only in the African cups. It takes `dates=YYYYMM` or `YYYYMMDD`; a range answers 400.
+- Stored in the cache (`site:matches:v1`), not in site settings, so a new score does not empty the page cache.
+  `optimize:clear` in an install empties it: run `php artisan sisi:matches` after installing (else the next live run,
+  within ten minutes, does it).
+- **Needs the `schedule:run` cron line** (see "Top info bar"). No migration. Installed as a package of changed files
+  in `~/sisi.news-uploads/matches-20261230/` (replaced files in its `prev/`; undo with its `undo.sh`).
+- On 2026-12-30 the account's crontab held NO sisi.news line at all (only the silkamarket backup): the scheduler, the
+  nightly backup and the translation job were gone, which is why gold, the dollar and the weather had disappeared.
+  The install put the `schedule:run` line back. The backup and `sisi:translate-english` lines were NOT restored.
+
 ## Rollback
 
 - Code: re-run step 3 with the previous tarball from `~/sisi.news-uploads/`.

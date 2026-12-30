@@ -8,6 +8,7 @@ use App\Models\ArticleTranslation;
 use App\Models\Category;
 use App\Services\InfoBar;
 use App\Services\LiveBroadcasts;
+use App\Services\MatchCard;
 use App\Services\MostRead;
 use App\Services\StoryQuery;
 use App\Services\TopEvent;
@@ -41,7 +42,7 @@ class HomeController extends Controller
 
     private const PER_CATEGORY = 4;
 
-    public function __invoke(string $locale, MostRead $mostRead, LiveBroadcasts $live, TopEvent $topEvent, InfoBar $infoBar): View
+    public function __invoke(string $locale, MostRead $mostRead, LiveBroadcasts $live, TopEvent $topEvent, InfoBar $infoBar, MatchCard $matchCard): View
     {
         $locale = Locale::from($locale);
 
@@ -75,6 +76,8 @@ class HomeController extends Controller
             // With the prayer-times card on top, fewer stories beside the slider (all of them when the card is off).
             'sideStories' => $prayers === null ? $slides : $slides->take(self::SIDE_STORIES),
             'prayers' => $prayers,
+            // Takes the place of the top stories; null (nothing fresh from ESPN) brings them back.
+            'matches' => $matchCard->forLocale($locale),
         ]);
     }
 

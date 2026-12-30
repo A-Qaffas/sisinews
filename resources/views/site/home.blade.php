@@ -47,13 +47,16 @@
             <div class="home-hero">
                 @include('site.partials.home-slider', ['slides' => $slides])
 
-                @if ($prayers !== null || $slides->count() > 1)
-                    <div @class(['hero-side', 'has-prayers' => $prayers !== null])>
+                @if ($prayers !== null || $matches !== null || $slides->count() > 1)
+                    <div @class(['hero-side', 'has-prayers' => $prayers !== null || $matches !== null])>
                         @if ($prayers !== null)
                             @include('site.partials.prayer-card', ['card' => $prayers])
                         @endif
 
-                        @if ($slides->count() > 1)
+                        {{-- Football in the place of the top stories (owner, 2026-12-30); they return only when there are no matches to show. --}}
+                        @if ($matches !== null)
+                            @include('site.partials.matches-card', ['card' => $matches])
+                        @elseif ($slides->count() > 1)
                             <div class="hero-side__stories">
                                 <p class="hero-side__title">{{ __('layout.top_stories') }}</p>
                                 <ol class="hero-side__list">

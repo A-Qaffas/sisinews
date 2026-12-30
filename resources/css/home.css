@@ -458,6 +458,73 @@ html[dir='rtl'] .slider-bar span::after {
     }
 }
 
+/* Football matches (site/partials/matches-card), in the prayer card's frame: home side, time or score, away side. */
+.matches-card {
+    margin-block-start: 0.75rem;
+    padding: 0.6rem 0.8rem 0.5rem;
+    border: 1px solid var(--color-navy-line);
+    background: rgb(255 255 255 / 0.04);
+}
+
+.matches-card__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.matches-card__list > li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 0.5rem;
+    padding-block: 0.3rem;
+    border-block-end: 1px solid var(--color-navy-line);
+    font-size: 0.8125rem;
+    line-height: 1.45;
+}
+
+.matches-card__list > li:last-child {
+    border-block-end: 0;
+}
+
+.matches-card__league {
+    grid-column: 1 / -1;
+    color: #a9b9ca;
+    font-size: 0.6875rem;
+    text-align: center;
+}
+
+.matches-card__live {
+    margin-inline-start: 0.3rem;
+    padding-inline: 0.4rem;
+    background: var(--color-crimson-bright);
+    color: #fff;
+}
+
+.matches-card__team {
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.matches-card__team--away {
+    text-align: end;
+}
+
+.matches-card__mid {
+    min-width: 4rem;
+    color: #d5dde6;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.matches-card__score {
+    display: inline-flex;
+    gap: 0.35rem;
+    color: #fff;
+    font-size: 0.9375rem;
+}
+
 .hero-side__title {
     margin: 0 0 0.25rem;
     padding-block-end: 0.5rem;
