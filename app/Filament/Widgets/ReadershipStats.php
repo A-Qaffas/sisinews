@@ -12,7 +12,8 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
 /**
  * Readership at a glance (Cairo days): reads today against yesterday by the same hour, reads over the last 7 and 30
  * complete days against the 7/30 days before, and visitors today and over the last 7 complete days. Visitors are
- * counted from the deploy of 2026-12 on (App\Http\Middleware\CountSiteTraffic), so those cards say since when.
+ * counted from the deploy of 2026-12 on (App\Services\SiteTraffic), so those cards say since when. A comparison that
+ * reaches back to days when crawlers posing as browsers were counted is replaced by a note saying so.
  */
 class ReadershipStats extends StatsOverviewWidget
 {
@@ -36,6 +37,8 @@ class ReadershipStats extends StatsOverviewWidget
         if ($yesterdaySoFar === null) {
             $yesterday = SiteDay::daysAgo(1);
             $todayCard->description(__('Yesterday: :count', ['count' => number_format($analytics->readsBetween($yesterday, $yesterday))]));
+        } elseif (SiteAnalytics::countedBots(SiteDay::daysAgo(1))) {
+            $todayCard->description($this->sinceNote());
         } else {
             $this->compare($todayCard, $readsToday, $yesterdaySoFar, __('vs. yesterday by this hour'));
         }
@@ -67,6 +70,10 @@ class ReadershipStats extends StatsOverviewWidget
             return $stat->description(__('Comparison once :days days of earlier reads exist', ['days' => $days]));
         }
 
+        if (SiteAnalytics::countedBots(SiteDay::daysAgo(2 * $days))) {
+            return $stat->description($this->sinceNote());
+        }
+
         return $this->compare($stat, $current, $previous, __('vs. the :days days before', ['days' => $days]));
     }
 
@@ -83,6 +90,9 @@ class ReadershipStats extends StatsOverviewWidget
             ->icon(Heroicon::OutlinedUsers);
 
         $yesterday = SiteDay::daysAgo(1);
+        if (SiteAnalytics::countedBots($yesterday)) {
+            return $stat->description($this->sinceNote());
+        }
 
         return $first <= $yesterday
             ? $stat->description(__('Yesterday: :count', ['count' => number_format($analytics->visitorsBetween($yesterday, $yesterday))]))
@@ -104,6 +114,10 @@ class ReadershipStats extends StatsOverviewWidget
 
         $stat = Stat::make($label, number_format($analytics->visitorsBetween($from, $to)))->icon(Heroicon::OutlinedUsers);
 
+        if (SiteAnalytics::countedBots(max($first, $from))) {
+            return $stat->description($this->sinceNote());
+        }
+
         return $first > $from
             ? $stat->description(__('Counted from :date', ['date' => $this->date($first)]))
             : $stat->description(__('Daily visitors added up'));
@@ -122,6 +136,11 @@ class ReadershipStats extends StatsOverviewWidget
             ->description(($up ? '+' : '').$change.'% '.$against)
             ->descriptionIcon($up ? Heroicon::ArrowTrendingUp : Heroicon::ArrowTrendingDown)
             ->color($up ? 'success' : 'danger');
+    }
+
+    private function sinceNote(): string
+    {
+        return __('Only real browsers since :date; earlier numbers included bots', ['date' => $this->date((string) SiteAnalytics::realReadersSince())]);
     }
 
     private function date(string $day): string

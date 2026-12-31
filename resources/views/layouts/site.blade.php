@@ -5,6 +5,7 @@
     @push('head') ... @endpush                optional: meta description, canonical, hreflang, Open Graph, JSON-LD
     @section('alternate_url', $url)           optional: this same page in the other language (language switcher)
     @section('ads', 'on')                     optional: a page with real content may carry ads (App\Support\Ads)
+    @section('seen_story', $id)               story page: the translation id whose read is counted (reader-count.js)
     @section('content') ... @endsection       rendered inside <main class="container-site">: do not add another container
   $locale (App\Enums\Locale) is shared by the SetLocale middleware. Error pages pass ['minimal' => true]
   to @extends so they render without touching the database.
@@ -41,6 +42,9 @@
     if ($adsClient !== null) {
         \App\Support\Ads::markLoaded();
     }
+    // Where the page's script reports that a person opened it (App\Http\Controllers\Site\SeenController). Not on error pages.
+    $seenUrl = $minimal ? null : route('seen', ['locale' => $locale->value], false);
+    $seenStory = trim($__env->yieldContent('seen_story'));
 @endphp
 <!DOCTYPE html>
 <html lang="{{ $locale->value }}" dir="{{ $locale->dir() }}">
@@ -69,7 +73,7 @@
         <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ $adsClient }}" crossorigin="anonymous" nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}"></script>
     @endif
 </head>
-<body>
+<body @if ($seenUrl) data-seen="{{ $seenUrl }}" @endif @if ($seenUrl && $seenStory !== '') data-seen-story="{{ $seenStory }}" @endif>
     <a class="skip-link" href="#main">{{ __('layout.skip') }}</a>
 
     <x-site.header :locale="$locale" :minimal="$minimal" :alternate-url="$alternateUrl" :credits="$mastheadCredits" />

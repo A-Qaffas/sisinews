@@ -17,11 +17,12 @@ use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Site\Concerns\MakesStories;
+use Tests\Feature\Site\Concerns\OpensPagesInABrowser;
 use Tests\TestCase;
 
 class ViewCounterTest extends TestCase
 {
-    use MakesStories, RefreshDatabase;
+    use MakesStories, OpensPagesInABrowser, RefreshDatabase;
 
     private const BROWSER = 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/126.0 Mobile Safari/537.36';
 
@@ -35,9 +36,9 @@ class ViewCounterTest extends TestCase
         return new Store('test', new ArraySessionHandler(120));
     }
 
-    private function request(Store $session, string $agent = self::BROWSER, string $method = 'GET'): Request
+    private function request(Store $session, string $agent = self::BROWSER, string $method = 'POST'): Request
     {
-        $request = Request::create('/en/news/1', $method, server: ['HTTP_USER_AGENT' => $agent]);
+        $request = Request::create('/en/seen', $method, server: ['HTTP_USER_AGENT' => $agent]);
         $request->setLaravelSession($session);
 
         return $request;
@@ -188,12 +189,13 @@ class ViewCounterTest extends TestCase
         $this->assertSame(1, $this->views($t));
     }
 
-    public function test_head_requests_and_sessionless_requests_are_not_counted(): void
+    public function test_only_the_page_scripts_post_with_a_session_is_counted(): void
     {
         $t = $this->makeStory(Locale::En);
 
         $this->counter()->record($t, $this->request($this->newSession(), method: 'HEAD'));
-        $this->counter()->record($t, Request::create('/en/news/1', 'GET', server: ['HTTP_USER_AGENT' => self::BROWSER]));
+        $this->counter()->record($t, $this->request($this->newSession(), method: 'GET'));
+        $this->counter()->record($t, Request::create('/en/seen', 'POST', server: ['HTTP_USER_AGENT' => self::BROWSER]));
 
         $this->assertSame(0, $this->views($t));
     }
@@ -215,15 +217,19 @@ class ViewCounterTest extends TestCase
     {
         $t = $this->makeStory(Locale::En);
 
-        $this->get($t->url(), ['User-Agent' => self::BROWSER])->assertOk();
+        $open = fn (string $agent) => $this->runPageScript($this->get($t->url(), ['User-Agent' => $agent])->assertOk(), $agent)->assertNoContent();
+
+        $open(self::BROWSER);
+        $open(self::BROWSER);
         $this->assertSame(1, $this->views($t));
 
         // A different client (no session cookie carried over) is a second reader.
         $this->flushSession();
-        $this->get($t->url(), ['User-Agent' => self::BROWSER])->assertOk();
+        $open(self::BROWSER);
         $this->assertSame(2, $this->views($t));
 
-        $this->get($t->url(), ['User-Agent' => 'Googlebot/2.1'])->assertOk();
+        $this->flushSession();
+        $open('Googlebot/2.1');
         $this->assertSame(2, $this->views($t));
     }
 
@@ -237,7 +243,7 @@ class ViewCounterTest extends TestCase
 
         for ($i = 0; $i < 3; $i++) {
             $this->withCookie($cookie->getName(), $cookie->getValue())
-                ->get($t->url(), ['User-Agent' => self::BROWSER])->assertOk();
+                ->post('/en/seen', ['story' => $t->id], ['User-Agent' => self::BROWSER])->assertNoContent();
         }
 
         $this->assertSame(1, $this->views($t));

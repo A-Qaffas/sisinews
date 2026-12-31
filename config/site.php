@@ -21,6 +21,12 @@ return [
 
     'theme_color' => '#162938',
 
+    /*
+     * The first full Cairo day on which visitors and reads were counted by the page's own script (App\Http\Controllers\Site\SeenController).
+     * Earlier numbers included crawlers posing as browsers, so the dashboard does not compare across this day. Empty = no such day.
+     */
+    'real_readers_since' => env('SITE_REAL_READERS_SINCE', '2027-01-02'),
+
     /**
      * Whole-page cache for anonymous readers (App\Support\PageCache, App\Http\Middleware\CachePublicPages).
      * ttl: seconds a page is served without a rebuild (an editor's save shows at once anyway; this bounds Most Read,

@@ -3,7 +3,7 @@ Allow: /
 Disallow: /admin
 Disallow: /newsletter
 
-# Crawlers that overloaded the shared server (19 Dec 2026); also refused in public/.htaccess.
+# Crawlers that overloaded the shared server (19 Dec 2026, 1 Jan 2027); also refused in public/.htaccess.
 User-agent: ExaSearchBot
 User-agent: DotBot
 User-agent: SemrushBot
@@ -15,6 +15,11 @@ User-agent: DataForSeoBot
 User-agent: PetalBot
 User-agent: serpstatbot
 User-agent: Barkrowler
+User-agent: meta-externalagent
+User-agent: meta-webindexer
+User-agent: HatchFeed
+User-agent: RiverBot
+User-agent: SportsAPIResearchBot
 Disallow: /
 
 Sitemap: https://sisi.news/sitemap.xml

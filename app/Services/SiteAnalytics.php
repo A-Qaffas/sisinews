@@ -21,6 +21,23 @@ use Illuminate\Support\Facades\DB;
  */
 final class SiteAnalytics
 {
+    /**
+     * True when $day lies before the first full day on which only real browsers were counted. Until then crawlers posing
+     * as browsers were counted too, so a comparison across that day would show a collapse that never happened.
+     */
+    public static function countedBots(string $day): bool
+    {
+        $since = self::realReadersSince();
+
+        return $since !== null && $day < $since;
+    }
+
+    /** The first full Cairo day with real browsers only (Y-m-d), or null when there was no change of method. */
+    public static function realReadersSince(): ?string
+    {
+        return config('site.real_readers_since') ?: null;
+    }
+
     public function readsBetween(string $from, string $to): int
     {
         return $this->cached("reads:{$from}:{$to}", fn () => (int) DB::table('article_daily_views')

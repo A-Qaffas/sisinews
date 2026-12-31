@@ -12,6 +12,7 @@ use App\Http\Controllers\Site\NewsSitemapController;
 use App\Http\Controllers\Site\PageController;
 use App\Http\Controllers\Site\RootRedirectController;
 use App\Http\Controllers\Site\SearchController;
+use App\Http\Controllers\Site\SeenController;
 use App\Http\Controllers\Site\SitemapController;
 use App\Http\Controllers\Site\TagController;
 use App\Http\Controllers\Site\WriterController;
@@ -44,12 +45,12 @@ Route::post('/newsletter/unsubscribe/{token}', [NewsletterController::class, 'co
 
 Route::prefix('{locale}')
     ->where(['locale' => 'ar|en'])
-    // traffic: page views and daily visitors for the dashboard (App\Http\Middleware\CountSiteTraffic).
-    // page-cache: anonymous readers get a saved copy of the page (App\Http\Middleware\CachePublicPages); it sits
-    // inside traffic so cached pages are still counted.
-    ->middleware(['locale', 'traffic', 'page-cache'])
+    // page-cache: anonymous readers get a saved copy of the page (App\Http\Middleware\CachePublicPages).
+    ->middleware(['locale', 'page-cache'])
     ->group(function () {
         Route::get('/', HomeController::class)->name('home');
+        // The page's script reports that a person opened it: page views, visitors and story reads are counted here only.
+        Route::post('/seen', SeenController::class)->middleware('throttle:seen')->name('seen');
         Route::get('/category/{slug}', CategoryController::class)->name('category');
         // Every story with one keyword (tag), newest first: the home page's "top event" banner leads here.
         Route::get('/tag/{slug}', TagController::class)->name('tag');

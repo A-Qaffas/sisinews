@@ -359,6 +359,25 @@ The owner asked for football matches in the place of "أهم الأخبار" bes
   nightly backup and the translation job were gone, which is why gold, the dollar and the weather had disappeared.
   The install put the `schedule:run` line back. The backup and `sisi:translate-english` lines were NOT restored.
 
+## Real readers only, and five more crawlers refused (2027-01-01)
+
+Why: the dashboard showed 5,000-11,000 visitors a day while the access logs of December show 200-400 people. The counter
+took every page served to any user agent that did not call itself a crawler; about 95% of those "visitors" were crawlers
+with a browser's user agent (one page per address, from data centres, never loading a style sheet or a picture) and
+Facebook's link previewer.
+- A page view, a visitor and a story read are now counted only when the page's own script reports them:
+  `resources/js/reader-count.js` posts to `/{locale}/seen` once the page is visible (`SeenController`, behind the CSRF
+  check, 300 a minute per address). `App\Services\SiteTraffic` replaces the `CountSiteTraffic` middleware;
+  `ViewCounter` is called from there only. Serving a page no longer writes to the database.
+- So Most Read follows people too, from a day after the update on. Old numbers are kept as they were counted.
+- The dashboard does not compare across the change: until a comparison no longer reaches back before
+  `site.real_readers_since` (2027-01-02), the cards and charts say that earlier numbers included bots.
+- Not counted: readers without JavaScript, and a crawler that runs a full browser from a home address still is.
+- `public/.htaccess` and `robots.txt` also refuse meta-externalagent, meta-webindexer, HatchFeed, RiverBot and
+  SportsAPIResearchBot (owner's decision). `facebookexternalhit` (link previews on Facebook and WhatsApp) is not refused.
+- **No migration.** Installed as a package: `deploy/packages/build-reader-count.sh <base> <out>`, upload and unpack the
+  `.tgz` in `~/sisi.news-uploads/`, `bash ~/sisi.news-uploads/reader-count-20270101/install.sh` (undo: its `undo.sh`).
+
 ## Rollback
 
 - Code: re-run step 3 with the previous tarball from `~/sisi.news-uploads/`.

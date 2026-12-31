@@ -393,7 +393,9 @@ class ArticlePageTest extends TestCase
     {
         $t = $this->makeStory(Locale::En);
 
-        $this->get($t->url())->assertOk();
+        $this->get($t->url())->assertOk()->assertSee('data-seen-story="'.$t->id.'"', false);
+        $this->post('/en/seen', ['story' => $t->id])->assertNoContent();
+        $this->post('/en/seen', ['story' => $t->id])->assertNoContent();
 
         $this->assertSame(1, (int) DB::table('article_daily_views')->where('article_translation_id', $t->id)->value('views'));
     }

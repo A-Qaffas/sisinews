@@ -10,11 +10,12 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Tests\Feature\Site\Concerns\MakesStories;
+use Tests\Feature\Site\Concerns\OpensPagesInABrowser;
 use Tests\TestCase;
 
 class PageCacheTest extends TestCase
 {
-    use MakesStories, RefreshDatabase;
+    use MakesStories, OpensPagesInABrowser, RefreshDatabase;
 
     private const BROWSER = 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/126.0 Mobile Safari/537.36';
 
@@ -64,8 +65,8 @@ class PageCacheTest extends TestCase
     {
         $story = $this->makeStory(Locale::En);
 
-        $this->read($story->url(), '10.0.0.1');
-        $this->read($story->url(), '10.0.0.2')->assertHeader('X-Page-Cache', 'HIT');
+        $this->runPageScript($this->read($story->url(), '10.0.0.1'), self::BROWSER);
+        $this->runPageScript($this->read($story->url(), '10.0.0.2')->assertHeader('X-Page-Cache', 'HIT'), self::BROWSER);
 
         $this->assertSame(2, (int) DB::table('article_hourly_views')->where('article_translation_id', $story->id)->sum('views'));
         $this->assertSame(2, (int) DB::table('site_daily_traffic')->sum('page_views'));

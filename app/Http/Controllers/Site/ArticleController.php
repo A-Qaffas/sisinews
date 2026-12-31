@@ -8,7 +8,6 @@ use App\Models\ArticleTranslation;
 use App\Services\LatestStories;
 use App\Services\MostRead;
 use App\Services\StoryQuery;
-use App\Services\ViewCounter;
 use App\Support\ArticleSeo;
 use App\Support\Html\ReaderCaptions;
 use App\Support\Html\ReaderVideos;
@@ -22,8 +21,6 @@ use Illuminate\Http\Response;
 class ArticleController extends Controller
 {
     private const RELATED = 4;
-
-    public function __construct(private readonly ViewCounter $views) {}
 
     public function __invoke(Request $request, string $locale, string $idSlug, MostRead $mostRead, LatestStories $latestStories): Response|RedirectResponse
     {
@@ -63,11 +60,6 @@ class ArticleController extends Controller
             ->reject(fn (ArticleTranslation $story) => $story->article_id === $article->id);
         $latest = $preview || $mostReadStories->isEmpty() ? new Collection : $latestStories->forLocale($locale)
             ->reject(fn (ArticleTranslation $story) => $story->article_id === $article->id);
-
-        if (! $preview) {
-            $this->views->record($translation, $request);
-            $request->attributes->set(ViewCounter::TRANSLATION_ATTRIBUTE, (int) $translation->getKey());
-        }
 
         // Videos in the body become click-to-play players; the page's CSP then allows exactly their player hosts.
         $request->attributes->set(ReaderVideos::FRAME_HOSTS, ReaderVideos::frameHosts($translation->body));

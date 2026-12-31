@@ -2,8 +2,6 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\ArticleTranslation;
-use App\Services\ViewCounter;
 use App\Support\Ads;
 use App\Support\Html\ReaderVideos;
 use App\Support\PageCache;
@@ -14,8 +12,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Serves the public reading pages (home, section, tag, story, writer, static page, live) to anonymous readers from
- * App\Support\PageCache. Runs inside the {locale} group, after the session and inside CountSiteTraffic, so page views,
- * daily visitors and story reads are still counted for cached pages.
+ * App\Support\PageCache. Runs inside the {locale} group, after the session. Page views, visitors and story reads are
+ * counted by the page's own script (App\Http\Controllers\Site\SeenController), so a cached page counts like any other.
  *
  * What differs per reader is put back on every hit: the CSRF token of the newsletter form and the CSP nonce are
  * stored as placeholders; the request attributes SecurityHeaders reads (AdSense loader, story video hosts) are stored
@@ -43,8 +41,6 @@ class CachePublicPages
     private const NONCE_PLACEHOLDER = '@@sisi-page-cache-nonce@@';
 
     private const ATTRIBUTES = [Ads::LOADED_ATTRIBUTE, ReaderVideos::FRAME_HOSTS];
-
-    public function __construct(private readonly ViewCounter $views) {}
 
     public function handle(Request $request, Closure $next): Response
     {
@@ -141,13 +137,10 @@ class CachePublicPages
             }
         }
 
-        $translation = $request->routeIs('article') ? $request->attributes->get(ViewCounter::TRANSLATION_ATTRIBUTE) : null;
-
         return [
             'body' => $body,
             'content_type' => (string) $response->headers->get('Content-Type'),
             'attributes' => $attributes,
-            'translation_id' => is_int($translation) ? $translation : null,
             'created' => now()->getTimestamp(),
             'generation' => $generation,
         ];
@@ -158,11 +151,6 @@ class CachePublicPages
     {
         foreach ((array) $entry['attributes'] as $name => $value) {
             $request->attributes->set($name, $value);
-        }
-
-        // The story page counts a read in its controller; a cached story must count it here instead.
-        if (is_int($entry['translation_id'] ?? null) && ($translation = ArticleTranslation::query()->find($entry['translation_id'])) !== null) {
-            $this->views->record($translation, $request);
         }
 
         $body = str_replace(

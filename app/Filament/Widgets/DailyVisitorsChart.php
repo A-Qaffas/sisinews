@@ -7,7 +7,7 @@ use Filament\Widgets\ChartWidget;
 
 /**
  * Page views and visitors per Cairo day over the last 30 days. Counting started with the readership update
- * (App\Http\Middleware\CountSiteTraffic), so the chart begins on the first counted day.
+ * (App\Services\SiteTraffic), so the chart begins on the first counted day.
  */
 class DailyVisitorsChart extends ChartWidget
 {
@@ -24,6 +24,10 @@ class DailyVisitorsChart extends ChartWidget
 
     public function getDescription(): ?string
     {
+        if ($note = DailyReadsChart::sinceNote()) {
+            return $note;
+        }
+
         $first = app(SiteAnalytics::class)->firstTrafficDay();
 
         return $first === null

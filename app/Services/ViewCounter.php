@@ -12,16 +12,14 @@ use Throwable;
  * Adds ONE view for a translation, at most once per session per translation, skipping bots and non-visible
  * translations: to today's article_daily_views row (a Cairo day, App\Support\SiteDay; rows before 2026-12-05 are UTC
  * days), to the current UTC hour's article_hourly_views row (the rolling 24-hour Most Read, App\Services\ReadRanking)
- * and to its view_count total. Each increment is an atomic upsert (no read-modify-write) and a failure is reported,
+ * and to its view_count total. Called only by App\Http\Controllers\Site\SeenController, when the story was opened in
+ * a real browser. Each increment is an atomic upsert (no read-modify-write) and a failure is reported,
  * never thrown into the page render.
  */
 final class ViewCounter
 {
     /** Obvious crawlers and link-preview fetchers (matched case-insensitively in the user agent). */
-    public const BOT_MARKERS = ['bot', 'crawl', 'spider', 'slurp', 'preview'];
-
-    /** The story page stores the translation id here, so App\Http\Middleware\CachePublicPages can count a cached read. */
-    public const TRANSLATION_ATTRIBUTE = 'sisi.story.translation';
+    public const BOT_MARKERS = ['bot', 'crawl', 'spider', 'slurp', 'preview', 'externalhit', 'headless', 'lighthouse'];
 
     private const SESSION_KEY = 'viewed_translations';
 
@@ -30,9 +28,8 @@ final class ViewCounter
 
     public function record(ArticleTranslation $t, Request $request): void
     {
-        // HEAD requests are routed to the GET handler, and a request without a session
-        // cannot be de-duplicated, so neither may inflate the counter.
-        if (! $request->isMethod('GET') || ! $request->hasSession() || ! $t->isVisible() || $this->isBot($request)) {
+        // A request without a session cannot be de-duplicated, so it may not inflate the counter.
+        if (! $request->isMethod('POST') || ! $request->hasSession() || ! $t->isVisible() || $this->isBot($request)) {
             return;
         }
 
@@ -72,7 +69,7 @@ final class ViewCounter
         return self::isBotAgent($request->userAgent());
     }
 
-    /** Shared with App\Http\Middleware\CountSiteTraffic so reads and page views skip the same crawlers. */
+    /** Shared with App\Services\SiteTraffic so reads and page views skip the same crawlers. */
     public static function isBotAgent(?string $userAgent): bool
     {
         $agent = strtolower((string) $userAgent);

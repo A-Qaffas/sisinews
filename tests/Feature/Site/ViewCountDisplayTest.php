@@ -81,8 +81,9 @@ class ViewCountDisplayTest extends TestCase
             }
         }
 
-        // Still counted: the visit above added to the total.
-        $this->assertGreaterThan(1234, $ar->fresh()->view_count);
+        // Still counted when the page's script reports the read.
+        $this->post('/ar/seen', ['story' => $ar->id], ['User-Agent' => 'Mozilla/5.0 Chrome/126.0'])->assertNoContent();
+        $this->assertSame(1235, $ar->fresh()->view_count);
     }
 
     public function test_the_migration_backfills_the_total_from_the_daily_rows(): void

@@ -33,10 +33,13 @@ class NoPublicAccountsTest extends TestCase
         }
     }
 
-    public function test_every_state_changing_public_route_is_a_newsletter_route(): void
+    public function test_every_state_changing_public_route_is_a_newsletter_route_or_the_reader_count(): void
     {
         foreach ($this->publicRoutes() as $route) {
             foreach (array_diff($route->methods(), ['GET', 'HEAD']) as $method) {
+                if ($route->getName() === 'seen') {
+                    continue; // the page's script reports that it was opened (SeenController)
+                }
                 $this->assertStringStartsWith('newsletter.', (string) $route->getName(), "{$method} /{$route->uri()} is not part of the newsletter flow");
             }
         }

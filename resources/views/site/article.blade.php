@@ -10,9 +10,10 @@
     @section('alternate_url', $alternate->url())
 @endif
 
-{{-- A staff preview carries no ads. --}}
+{{-- A staff preview carries no ads and is not a read. --}}
 @unless ($preview)
     @section('ads', 'on')
+    @section('seen_story', (string) $translation->getKey())
 @endunless
 
 @section('content')

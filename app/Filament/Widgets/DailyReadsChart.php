@@ -3,6 +3,7 @@
 namespace App\Filament\Widgets;
 
 use App\Services\SiteAnalytics;
+use App\Support\SiteDay;
 use Carbon\CarbonImmutable;
 use Filament\Widgets\ChartWidget;
 
@@ -20,6 +21,19 @@ class DailyReadsChart extends ChartWidget
     public function getHeading(): string
     {
         return __('Daily reads, last 30 days');
+    }
+
+    public function getDescription(): ?string
+    {
+        return self::sinceNote();
+    }
+
+    /** Shown while the chart still holds days on which crawlers posing as browsers were counted. */
+    public static function sinceNote(): ?string
+    {
+        return SiteAnalytics::countedBots(SiteDay::daysAgo(self::DAYS - 1))
+            ? __('Only real browsers since :date; earlier numbers included bots', ['date' => self::labels([(string) SiteAnalytics::realReadersSince()])[0]])
+            : null;
     }
 
     protected function getType(): string

@@ -133,6 +133,37 @@ class ReadershipDashboardTest extends AdminTestCase
         $this->assertStringStartsWith('Counted from', $stats['Visitors today'][1]);
     }
 
+    public function test_numbers_are_not_compared_with_days_on_which_crawlers_were_counted(): void
+    {
+        $story = $this->bilingual('Any', 24 * 50);
+        foreach ([0, 1, 3, 10, 20, 40, 61] as $daysAgo) {
+            $this->daily($story['ar'], 50, $daysAgo);
+        }
+        $this->hourly($story['ar'], 1, 40);
+        foreach (range(0, 9) as $daysAgo) {
+            DB::table('site_daily_traffic')->insert(['day' => SiteDay::daysAgo($daysAgo), 'locale' => 'ar', 'page_views' => 9, 'visitors' => 4]);
+        }
+        $descriptions = fn () => collect(invade(Livewire::test(ReadershipStats::class)->instance())->getStats())
+            ->mapWithKeys(fn ($stat) => [(string) $stat->getLabel() => (string) $stat->getDescription()]);
+        $note = 'earlier numbers included bots';
+
+        config(['site.real_readers_since' => SiteDay::today()]);
+        foreach ($descriptions() as $label => $text) {
+            $this->assertStringContainsString($note, $text, $label);
+        }
+        $this->assertStringContainsString($note, (string) Livewire::test(DailyVisitorsChart::class)->instance()->getDescription());
+        $this->assertStringContainsString($note, (string) Livewire::test(DailyReadsChart::class)->instance()->getDescription());
+
+        // The notes go away by themselves once a comparison no longer reaches back that far.
+        config(['site.real_readers_since' => SiteDay::daysAgo(14)]);
+        $now = $descriptions();
+        $this->assertStringContainsString('vs. yesterday by this hour', $now['Reads today']);
+        $this->assertStringContainsString('vs. the 7 days before', $now['Reads, last 7 days']);
+        $this->assertStringContainsString($note, $now['Reads, last 30 days']);
+        $this->assertStringContainsString('Yesterday:', $now['Visitors today']);
+        $this->assertSame('Daily visitors added up', $now['Visitors, last 7 days']);
+    }
+
     public function test_reads_today_compare_with_yesterday_by_the_same_hour_once_hourly_rows_exist(): void
     {
         $story = $this->bilingual('Any', 24 * 50);

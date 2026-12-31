@@ -167,6 +167,22 @@ class SitemapTest extends TestCase
         $this->assertArrayHasKey($second->url(), $this->sitemap(), 'cache expired');
     }
 
+    public function test_the_refused_crawlers_are_the_same_in_robots_txt_and_htaccess_and_spare_link_previews(): void
+    {
+        preg_match('/HTTP_USER_AGENT\} \(([^)]+)\) \[NC\]/', file_get_contents(public_path('.htaccess')), $match);
+        $refused = explode('|', $match[1]);
+        preg_match_all('/^User-agent: (.+)$/m', str_replace("\r", '', file_get_contents(public_path('robots.txt'))), $robots);
+
+        $this->assertSame($refused, array_values(array_diff($robots[1], ['*'])));
+        $pattern = '/'.implode('|', $refused).'/i';
+        foreach (['meta-webindexer/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler)', 'HatchFeed/1.0 (+https://agent.meta.ai; link preview)', 'RiverBot/1.0 (+https://river.ai/bot)'] as $agent) {
+            $this->assertMatchesRegularExpression($pattern, $agent);
+        }
+        foreach (['facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)', 'WhatsApp/2.23.20.0', 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)', 'Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)', 'Mediapartners-Google'] as $agent) {
+            $this->assertDoesNotMatchRegularExpression($pattern, $agent);
+        }
+    }
+
     public function test_robots_txt_points_crawlers_at_the_sitemap_and_keeps_them_out_of_the_admin(): void
     {
         $robots = file_get_contents(public_path('robots.txt'));
@@ -175,6 +191,7 @@ class SitemapTest extends TestCase
         $this->assertStringContainsString("Disallow: /admin\n", $robots);
         $this->assertStringContainsString("Disallow: /newsletter\n", $robots);
         $this->assertStringContainsString("Sitemap: https://sisi.news/sitemap.xml\n", $robots);
-        $this->assertStringNotContainsString("Disallow: /\n", $robots);
+        // Only the refused crawlers' group (19 Dec 2026) may shut the whole site.
+        $this->assertStringNotContainsString("Disallow: /\n", explode("\n\n", $robots)[0]);
     }
 }

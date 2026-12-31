@@ -91,7 +91,8 @@ class AdsTest extends TestCase
 
         $this->assertStringNotContainsString('Mediapartners-Google', $robots);
         $this->assertMatchesRegularExpression('/^User-agent: \*\s*\nAllow: \/\s*$/m', $robots);
-        $this->assertDoesNotMatchRegularExpression('/^Disallow: \/\s*$/m', $robots);
+        // Only the refused crawlers' group (19 Dec 2026) may shut the whole site.
+        $this->assertDoesNotMatchRegularExpression('/^Disallow: \/\s*$/m', explode("\n\n", str_replace("\r", '', $robots))[0]);
         $this->assertFileDoesNotExist(public_path('ads.txt'));
     }
 

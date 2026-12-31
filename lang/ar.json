@@ -509,6 +509,7 @@
     "Visitors today": "الزوار اليوم",
     "Counting starts with the first visit after this update": "يبدأ العد مع أول زيارة بعد هذا التحديث",
     "Counted from :date": "يُحسب منذ :date",
+    "Only real browsers since :date; earlier numbers included bots": "متصفحات حقيقية فقط منذ :date؛ الأرقام الأقدم كانت تشمل برامج الزحف (البوتات)",
     "Visitors, last :days days": "الزوار، آخر :days أيام",
     "No visits counted yet": "لم تُحسب أي زيارات بعد",
     "Daily visitors added up": "مجموع الزوار اليومي",

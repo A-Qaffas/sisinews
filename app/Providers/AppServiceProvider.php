@@ -41,6 +41,8 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         RateLimiter::for('newsletter', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));
+        // One message per page opened. Generous, because many phone readers share one address of their network.
+        RateLimiter::for('seen', fn (Request $request) => Limit::perMinute(300)->by('seen|'.$request->ip()));
 
         // Anything a reader can see changed: every cached page is rebuilt on its next visit (App\Support\PageCache).
         // Read counters write with DB::table, not models, so they do not empty the cache.
