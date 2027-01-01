@@ -8,16 +8,23 @@ use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Factory;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Tests\Feature\Site\Services\MakesStories;
 use Tests\TestCase;
 
-/** The football card beside the home slider (owner, 2026-12-30): in the place of "top stories", fed by ESPN. */
+/** The football card beside the home slider: Egyptian teams only (owner, 2027-01-01), from ESPN and TheSportsDB. */
 class MatchesCardTest extends TestCase
 {
     use MakesStories, RefreshDatabase;
+
+    private const AHLY = [138995, 'Al Ahly'];
+
+    private const ZAMALEK = [138997, 'Zamalek'];
+
+    private const SMOUHA = [139840, 'Smouha'];
+
+    private const ENPPI = [139841, 'ENPPI'];
 
     protected function setUp(): void
     {
@@ -29,7 +36,7 @@ class MatchesCardTest extends TestCase
     }
 
     /** One event as ESPN sends it; $at in Cairo time. */
-    private function event(int $id, string $at, array $home, array $away, string $status = 'STATUS_SCHEDULED', string $state = 'pre', array $score = ['0', '0']): array
+    private function espn(int $id, string $at, array $home, array $away, string $status = 'STATUS_SCHEDULED', string $state = 'pre', array $score = ['0', '0']): array
     {
         $side = fn (string $where, array $team, string $goals) => ['homeAway' => $where, 'score' => $goals, 'team' => ['id' => (string) $team[0], 'displayName' => $team[1]]];
 
@@ -42,11 +49,34 @@ class MatchesCardTest extends TestCase
         ];
     }
 
-    /** @param  array<string, list<array>>  $byLeague */
-    private function fakeEspn(array $byLeague): void
+    /** One event of the Egyptian league as TheSportsDB sends it; $at in Cairo time. */
+    private function league(int $id, string $at, array $home, array $away, string $status = 'NS', array $score = [null, null]): array
     {
-        Http::fake(function ($request) use ($byLeague) {
-            foreach ($byLeague as $league => $events) {
+        return [
+            'idEvent' => (string) $id,
+            'strTimestamp' => CarbonImmutable::parse($at, 'Africa/Cairo')->utc()->format('Y-m-d\TH:i:s'),
+            'intRound' => '14', 'strSeason' => '2026-2027', 'strStatus' => $status, 'strPostponed' => 'no',
+            'idHomeTeam' => (string) $home[0], 'strHomeTeam' => $home[1], 'intHomeScore' => $score[0],
+            'idAwayTeam' => (string) $away[0], 'strAwayTeam' => $away[1], 'intAwayScore' => $score[1],
+        ];
+    }
+
+    /**
+     * @param  list<array>  $round14
+     * @param  array<string, list<array>>  $espn
+     */
+    private function fakeSources(array $round14 = [], array $espn = []): void
+    {
+        Http::swap(new Factory);
+        Http::preventStrayRequests();
+        Http::fake(function ($request) use ($round14, $espn) {
+            if (str_contains($request->url(), 'eventsnextleague.php')) {
+                return Http::response(['events' => $round14 === [] ? null : [$round14[0]]]);
+            }
+            if (str_contains($request->url(), 'eventsround.php')) {
+                return Http::response(['events' => $request['r'] == 14 ? $round14 : null]);
+            }
+            foreach ($espn as $league => $events) {
                 if (str_contains($request->url(), "/{$league}/scoreboard")) {
                     return Http::response(['events' => $events]);
                 }
@@ -63,64 +93,51 @@ class MatchesCardTest extends TestCase
         return preg_replace('/\s+/u', ' ', $m[1] ?? '');
     }
 
-    private function manyStories(): void
+    public function test_the_next_matches_of_egyptian_teams_replace_the_top_stories(): void
     {
         foreach (range(1, 6) as $i) {
             $this->story(['title' => "Story {$i}", 'published_at' => now()->subMinutes($i)]);
         }
-    }
-
-    public function test_todays_matches_replace_the_top_stories_with_the_egyptian_side_first(): void
-    {
-        $this->manyStories();
-        $this->fakeEspn([
-            'eng.1' => [$this->event(1, '2027-01-09 14:30', [388, 'Coventry City'], [337, 'Brentford']), $this->event(2, '2027-01-09 19:30', [364, 'Liverpool'], [370, 'Fulham'])],
-            'caf.champions' => [$this->event(3, '2027-01-09 21:00', [19223, 'Young Africans'], [8392, 'Zamalek'])],
-        ]);
+        $this->fakeSources(
+            [$this->league(1, '2027-01-10 17:00', self::SMOUHA, self::ENPPI), $this->league(2, '2027-01-10 17:00', self::AHLY, self::SMOUHA)],
+            [
+                'caf.champions' => [
+                    $this->espn(3, '2027-01-09 21:00', [19223, 'Young Africans'], [8392, 'Zamalek']),
+                    $this->espn(4, '2027-01-09 18:00', [7501, 'MC Alger'], [18816, 'Club Africain']),
+                ],
+                'caf.nations_qual' => [$this->espn(5, '2027-01-13 20:00', [2620, 'Egypt'], [14075, 'South Sudan'])],
+            ],
+        );
         $this->artisan('sisi:matches')->assertSuccessful();
 
         $card = $this->card();
-        $this->assertStringContainsString('مباريات اليوم', $card);
-        $this->assertMatchesRegularExpression('/يانغ أفريكانز.*الزمالك.*ليفربول.*فولهام.*كوفنتري سيتي.*برينتفورد/u', $card);
-        $this->assertStringContainsString('9:00 م', $card);
-        $this->assertStringContainsString('دوري أبطال أفريقيا', $card);
+        $this->assertStringContainsString('مباريات الفرق المصرية', $card);
+        $this->assertMatchesRegularExpression('/أبطال أفريقيا · اليوم.*يانغ أفريكانز.*9:00 م.*الزمالك.*الدوري المصري · غدًا.*الأهلي.*سموحة.*سموحة.*إنبي.*الأربعاء 13 يناير.*مصر.*جنوب السودان/u', $card);
+        $this->assertStringNotContainsString('مولودية', $card, 'no Egyptian side');
         $this->assertStringNotContainsString('matches-card__score', $card, 'no 0-0 before the kick-off');
         $this->get('/ar')->assertDontSee('hero-side__stories', false);
 
         $this->story(['title' => 'An English story'], locale: Locale::En);
-        $this->assertMatchesRegularExpression('/Young Africans.*Zamalek/', $this->card('/en'));
+        $this->assertMatchesRegularExpression('/Young Africans.*Zamalek.*Egyptian Premier League · Tomorrow.*Al Ahly/', $this->card('/en'));
     }
 
     public function test_without_matches_the_top_stories_stay(): void
     {
-        $this->manyStories();
+        foreach (range(1, 3) as $i) {
+            $this->story(['title' => "Story {$i}", 'published_at' => now()->subMinutes($i)]);
+        }
+        $this->fakeSources();
+        $this->artisan('sisi:matches')->assertSuccessful();
 
         $this->assertSame('', $this->card());
         $this->get('/ar')->assertSee('hero-side__stories', false);
     }
 
-    public function test_a_day_without_matches_shows_the_next_day_that_has_one(): void
+    public function test_live_scores_refresh_only_what_is_being_played_and_expire(): void
     {
         $this->story();
-        $this->fakeEspn(['esp.1' => [
-            $this->event(1, '2027-01-10 22:00', [83, 'Barcelona'], [86, 'Real Madrid']),
-            $this->event(2, '2027-01-12 22:00', [94, 'Valencia'], [102, 'Villarreal']),
-        ]]);
-        $this->artisan('sisi:matches')->assertSuccessful();
-
-        $card = $this->card();
-        $this->assertStringContainsString('مباريات الغد', $card);
-        $this->assertStringContainsString('برشلونة', $card);
-        $this->assertStringNotContainsString('فالنسيا', $card);
-    }
-
-    public function test_live_scores_refresh_only_the_leagues_being_played_and_expire(): void
-    {
-        $this->story();
-        $this->fakeEspn([
-            'eng.1' => [$this->event(1, '2027-01-09 14:30', [359, 'Arsenal'], [363, 'Chelsea'])],
-            'esp.1' => [$this->event(2, '2027-01-09 22:00', [83, 'Barcelona'], [94, 'Valencia'])],
-        ]);
+        $espn = ['caf.confed' => [$this->espn(9, '2027-01-09 22:00', [8618, 'Raja'], [10207, 'Al Ahly'])]];
+        $this->fakeSources([$this->league(1, '2027-01-09 14:30', self::ZAMALEK, self::ENPPI)], $espn);
         $this->artisan('sisi:matches')->assertSuccessful();
 
         $requests = count(Http::recorded());
@@ -128,61 +145,63 @@ class MatchesCardTest extends TestCase
         $this->assertCount($requests, Http::recorded(), 'nothing is being played: no request');
 
         $this->travelTo(CarbonImmutable::parse('2027-01-09 15:10', 'Africa/Cairo'));
-        Http::swap(new Factory);
-        $this->fakeEspn(['eng.1' => [$this->event(1, '2027-01-09 14:30', [359, 'Arsenal'], [363, 'Chelsea'], 'STATUS_FIRST_HALF', 'in', ['2', '1'])]]);
+        $this->fakeSources([$this->league(1, '2027-01-09 14:30', self::ZAMALEK, self::ENPPI, '1H', ['2', '1'])], $espn);
         $this->artisan('sisi:matches --live')->assertSuccessful();
 
         Http::assertSentCount(1);
-        Http::assertSent(fn ($r) => str_contains($r->url(), '/eng.1/') && $r['dates'] === '20270109');
+        Http::assertSent(fn ($r) => str_contains($r->url(), 'eventsround.php') && $r['r'] == 14 && $r['s'] === '2026-2027');
         $card = $this->card();
-        $this->assertStringContainsString('مباشر', $card);
+        $this->assertStringContainsString('matches-card__live', $card);
         $this->assertStringContainsString('<span>2</span><span aria-hidden="true">-</span><span>1</span>', $card);
-        $this->assertStringContainsString('برشلونة', $card, 'the other league keeps its fixtures');
+        $this->assertStringContainsString('الرجاء البيضاوي', $card, 'the other league keeps its fixtures');
 
         $this->travelTo(CarbonImmutable::parse('2027-01-09 15:45', 'Africa/Cairo'));
         $card = $this->card();
-        $this->assertStringNotContainsString('مباشر', $card, 'a score nobody refreshed is not live');
+        $this->assertStringNotContainsString('matches-card__live', $card, 'a score nobody refreshed is not live');
         $this->assertStringNotContainsString('<span>2</span>', $card);
+
+        $this->travelTo(CarbonImmutable::parse('2027-01-09 22:30', 'Africa/Cairo'));
+        $this->fakeSources([], ['caf.confed' => [$this->espn(9, '2027-01-09 22:00', [8618, 'Raja'], [10207, 'Al Ahly'], 'STATUS_FIRST_HALF', 'in', ['0', '1'])]]);
+        $this->artisan('sisi:matches --live')->assertSuccessful();
+        Http::assertSentCount(1);
+        Http::assertSent(fn ($r) => str_contains($r->url(), '/caf.confed/') && $r['dates'] === '20270109');
+        $this->assertStringContainsString('<span>0</span><span aria-hidden="true">-</span><span>1</span>', $this->card());
     }
 
-    public function test_finished_and_postponed_matches_and_unknown_teams(): void
+    public function test_finished_postponed_cancelled_and_unknown_teams(): void
     {
         $this->story();
-        $this->fakeEspn(['caf.confed' => [
-            $this->event(1, '2027-01-09 12:00', [10207, 'Al Ahly'], [999999, 'Brand <b>New</b> FC'], 'STATUS_FULL_TIME', 'post', ['3', '0']),
-            $this->event(2, '2027-01-09 20:00', [8618, 'Raja'], [7517, 'USM Alger'], 'STATUS_POSTPONED', 'post'),
-            $this->event(3, '2027-01-09 20:00', [8380, 'CS Sfaxien'], [20853, 'CR Belouizdad'], 'STATUS_CANCELED', 'post'),
-        ]]);
-        $this->artisan('sisi:matches')->assertSuccessful();
-
-        $card = $this->card();
-        $this->assertStringContainsString('انتهت', $card);
-        $this->assertStringContainsString('<span>3</span>', $card);
-        $this->assertStringContainsString('Brand &lt;b&gt;New&lt;/b&gt; FC', $card);
-        $this->assertStringContainsString('تأجلت', $card);
-        $this->assertSame(1, substr_count($card, 'matches-card__score'), 'a postponed match has no 0-0');
-        $this->assertStringNotContainsString('الصفاقسي', $card, 'a cancelled match is left out');
-    }
-
-    public function test_only_egypts_friendlies_and_at_most_five_matches(): void
-    {
-        $this->story();
-        $this->fakeEspn([
-            'fifa.friendly' => [$this->event(50, '2027-01-09 18:00', [2917, 'Jordan'], [2620, 'Egypt']), $this->event(51, '2027-01-09 18:00', [205, 'Brazil'], [627, 'Japan'])],
-            'ita.1' => array_map(fn ($i) => $this->event($i, '2027-01-09 21:45', [105, 'Atalanta'], [115, 'Parma']), range(1, 8)),
+        $this->fakeSources([
+            $this->league(1, '2027-01-09 12:00', self::AHLY, [999999, 'Brand <b>New</b> FC'], 'FT', ['3', '0']),
+            $this->league(2, '2027-01-09 20:00', self::ZAMALEK, self::SMOUHA, 'PST'),
+            $this->league(3, '2027-01-09 20:00', self::ENPPI, [139844, 'Al Masry'], 'CANC'),
+            $this->league(4, '2027-01-08 20:00', self::ENPPI, [139845, 'El Gouna'], 'FT', ['1', '1']),
+            $this->league(5, '2027-01-11 20:00', [139850, 'Wadi Degla'], [139852, 'ZED'], 'PST'),
         ]);
         $this->artisan('sisi:matches')->assertSuccessful();
 
         $card = $this->card();
-        $this->assertStringContainsString('الأردن', $card);
-        $this->assertStringNotContainsString('البرازيل', $card);
-        $this->assertSame(5, substr_count($card, '<li'));
+        $this->assertSame(2, substr_count($card, '<li'), 'not the cancelled one, yesterday’s, or one put off from a later day');
+        $this->assertStringContainsString('انتهت', $card);
+        $this->assertStringContainsString('<span>3</span>', $card);
+        $this->assertStringContainsString('Brand &lt;b&gt;New&lt;/b&gt; FC', $card);
+        $this->assertStringContainsString('تأجلت', $card);
+        $this->assertSame(1, substr_count($card, 'matches-card__score'));
     }
 
-    public function test_a_failed_league_keeps_its_matches_until_they_are_a_day_old(): void
+    public function test_at_most_five_matches(): void
     {
         $this->story();
-        $this->fakeEspn(['caf.champions' => [$this->event(1, '2027-01-11 21:00', [8392, 'Zamalek'], [7501, 'MC Alger'])]]);
+        $this->fakeSources(array_map(fn ($i) => $this->league($i, '2027-01-12 20:00', self::ENPPI, self::SMOUHA), range(1, 9)));
+        $this->artisan('sisi:matches')->assertSuccessful();
+
+        $this->assertSame(5, substr_count($this->card(), '<li'));
+    }
+
+    public function test_a_failed_source_keeps_its_matches_until_they_are_a_day_old(): void
+    {
+        $this->story();
+        $this->fakeSources([$this->league(1, '2027-01-11 21:00', self::ZAMALEK, self::AHLY)]);
         $this->artisan('sisi:matches')->assertSuccessful();
 
         Http::swap(new Factory);
@@ -198,12 +217,12 @@ class MatchesCardTest extends TestCase
 
     public function test_the_live_refresh_fetches_everything_when_nothing_is_stored(): void
     {
-        $this->fakeEspn([]);
-        Cache::forget(MatchFeed::CACHE_KEY);
+        $this->fakeSources([$this->league(1, '2027-01-11 21:00', self::ZAMALEK, self::AHLY)]);
 
         $this->artisan('sisi:matches --live')->assertSuccessful();
 
-        Http::assertSentCount(count(MatchFeed::LEAGUES));
+        // The league: its next match and three rounds. ESPN: January and February (35 days) for each competition.
+        Http::assertSentCount(4 + 2 * (count(MatchFeed::LEAGUES) - 1));
     }
 
     public function test_the_refreshes_are_scheduled(): void

@@ -10,7 +10,7 @@ use Illuminate\Console\Command;
 /** Refreshes the home page's matches card. Scheduled in routes/console.php; pages never fetch anything. */
 #[Signature('sisi:matches
     {--live : Only the leagues with a match being played now (no request when there is none)}')]
-#[Description('Fetch football fixtures and scores (ESPN) for the home page matches card')]
+#[Description('Fetch football fixtures and scores of Egyptian teams for the home page matches card')]
 class RefreshMatchesCommand extends Command
 {
     public function handle(MatchFeed $feed): int

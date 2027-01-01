@@ -76,7 +76,7 @@ class HomeController extends Controller
             // With the prayer-times card on top, fewer stories beside the slider (all of them when the card is off).
             'sideStories' => $prayers === null ? $slides : $slides->take(self::SIDE_STORIES),
             'prayers' => $prayers,
-            // Takes the place of the top stories; null (nothing fresh from ESPN) brings them back.
+            // Takes the place of the top stories; null (no fresh match of an Egyptian team) brings them back.
             'matches' => $matchCard->forLocale($locale),
         ]);
     }

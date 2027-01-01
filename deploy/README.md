@@ -344,13 +344,18 @@ Owner's plan of 2026-12-05 (BBC/Guardian rolling Most Read, NYT-style day/week/m
 ## Matches card on the home page (live 2026-12-30)
 
 The owner asked for football matches in the place of "أهم الأخبار" beside the slider, with ESPN as the source.
-- Code: `App\Services\MatchFeed` (the only code that calls ESPN), `App\Services\MatchCard` (what is printed),
-  `App\Support\Matches\Teams` (Arabic team names by ESPN id), `php artisan sisi:matches [--live]`.
-- Today's matches (Cairo day) or the next day that has any, five at most: Egyptian sides, then the big clubs, then the
-  order of `MatchFeed::LEAGUES`. With nothing fresh to show, the top stories come back in the same place.
-- ESPN's endpoint is undocumented and may change without notice. **It has no Egyptian league** (`egy.1` answers 400):
-  Egyptian clubs appear only in the African cups. It takes `dates=YYYYMM` or `YYYYMMDD`; a range answers 400.
-- Stored in the cache (`site:matches:v1`), not in site settings, so a new score does not empty the page cache.
+- Code: `App\Services\MatchFeed` (the only code that calls the sources), `App\Services\MatchCard` (what is printed),
+  `App\Support\Matches\Teams` (Arabic team names by id), `php artisan sisi:matches [--live]`.
+- **Egyptian teams only (owner, 2027-01-01):** the next five matches, each with its date: the Egyptian league, the
+  Egyptian clubs in the African cups, and the national team. With none to show, the top stories come back.
+- Two sources. ESPN (undocumented endpoint, may change without notice) for the African cups and the national team; it
+  has no Egyptian league, and takes `dates=YYYYMM` or `YYYYMMDD`, never a range. TheSportsDB (league 4829, its free
+  public key) for the Egyptian league, read by round: its by-day list stops at three matches. Its scores may come late.
+  Check its terms for a site with ads; a paid key goes in `MatchFeed::LEAGUE_URL`.
+- An Egyptian club new to the African cups must be added to `Teams::EGYPTIAN` (ESPN id) to be shown.
+- The Egyptian-only version is live since 2027-01-01, installed as `~/sisi.news-uploads/matches-egypt-20270101/`
+  (undo: its `undo.sh`).
+- Stored in the cache (`site:matches:v2`), not in site settings, so a new score does not empty the page cache.
   `optimize:clear` in an install empties it: run `php artisan sisi:matches` after installing (else the next live run,
   within ten minutes, does it).
 - **Needs the `schedule:run` cron line** (see "Top info bar"). No migration. Installed as a package of changed files

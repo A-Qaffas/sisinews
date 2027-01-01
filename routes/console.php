@@ -19,7 +19,7 @@ Schedule::command('sisi:info-bar --only=weather')->cron('7,37 * * * *')->without
 Schedule::command('sisi:info-bar --only=rate')->cron('13 */4 * * *')->withoutOverlapping(10);
 Schedule::command('sisi:info-bar --only=gold')->cron('3,33 * * * *')->withoutOverlapping(10);
 
-// Matches card on the home page (ESPN): all fixtures every four hours, running scores every ten minutes while a match is on.
+// Matches card on the home page (Egyptian teams; TheSportsDB and ESPN): all fixtures every four hours, running scores every ten minutes while a match is on.
 Schedule::command('sisi:matches')->cron('47 */4 * * *')->withoutOverlapping(10);
 Schedule::command('sisi:matches --live')->cron('5-59/10 * * * *')->withoutOverlapping(10);
 
